@@ -67,6 +67,14 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
      * 配合 Header 的 transition:persist 持久化 Header DOM，
      * 使 Logo 图片在页面切换时不被销毁重建，消除"消失再出现"闪烁。 */}
     <ClientRouter />
+
+    <!-- Umami analytics -->
+    <script
+      defer
+      src="https://cloud.umami.is/script.js"
+      data-website-id="b9025092-3857-4850-83dc-5e06e8f83e9e"
+      is:inline
+    ></script>
   </head>
 
   <body>
