@@ -1,56 +1,61 @@
 /**
- * 超智全球视野 — 全局样式与设计令牌 (global.css)
+ * 超智全球视野 — Scientific Editorial 全局设计令牌 (global.css)
  *
- * 视觉参考：Quanta Magazine（现代学术期刊式）
- * 设计原则：专业、简洁、克制，淡紫 + 白为主，留白充足。
- *
- * 本文件集中维护品牌配色、字体、间距、断点等设计变量，
- * 后续调整品牌资源、配色或排版仅需修改此处，无需改动组件。
+ * 设计语言：
+ * - 国际科学杂志的内容气质与视觉叙事（Quanta / Aeon / MIT Tech Review）
+ * - 瑞士国际主义平面设计的网格秩序、字体对比与非对称构图
+ * - 暖白、墨黑、朱砂红与深墨绿组成的现代科学出版物色彩体系
  */
 
 :root {
   /* ============================================================
-   * 1. 品牌配色 — 延续 YatCC 紫色体系
+   * 1. 出版物色彩体系 — 暖白、墨黑、朱砂红、深墨绿
    * ============================================================ */
 
-  /* 主品牌紫：用于 Logo、链接、按钮、选中态等重点元素 */
-  --color-brand: #6d4aff;
-  --color-brand-rgb: 109, 74, 255;
+  /* 品牌强调色：朱砂红（克制使用：栏目小标、导航激活态、重点链接） */
+  --color-brand: #b63a2b;
+  --color-brand-rgb: 182, 58, 43;
+  --color-brand-strong: #922a1d;
+  --color-brand-soft: rgba(182, 58, 43, 0.08);
+  --color-brand-border: rgba(182, 58, 43, 0.3);
 
-  /* 辅助紫色梯度：hover / 强调 / 边框等 */
-  --color-brand-strong: #5a36f0; /* hover / 按下 */
-  --color-brand-soft: #efeaff; /* 极浅紫：标签底、选中底 */
-  --color-brand-border: #d9ccff; /* 紫色描边 */
-
-  /* 淡紫点缀（用于分隔、装饰，克制使用） */
-  --color-accent-lilac: #b8a4ff;
+  /* 深色专题表面（In Focus 深度专题反差色） */
+  --color-deep: #182524;
+  --color-deep-elevated: #213230;
+  --color-deep-border: rgba(247, 246, 242, 0.16);
+  --color-deep-text: #f4f2ec;
+  --color-deep-muted: #a6b2ad;
+  --color-deep-accent: #e06d5b;
 
   /* ============================================================
-   * 2. 页面与表面色
+   * 2. 纸张表面与分割线
    * ============================================================ */
 
-  /* 页面背景：极浅淡紫白（主基调） */
-  --color-bg: #f7f6fc;
-  /* 导航 / 卡片背景：纯白 */
-  --color-surface: #ffffff;
-  /* 次级表面：略带紫调的浅灰，用于页脚、次要区块 */
-  --color-surface-alt: #f1eff8;
-  /* 分隔线 / 边框 */
-  --color-border: #e7e4f2;
-  --color-border-strong: #d3cee8;
+  /* 页面主背景：温润暖白 */
+  --color-bg: #f7f6f2;
+  /* 洁净表面：下拉面板、弹出层 */
+  --color-surface: #fbfaf7;
+  /* 次级表面：引用块、表头、浅暖灰底 */
+  --color-surface-alt: #efece4;
+  /* 细分割线：精致暖灰 */
+  --color-border: #d5d2c9;
+  /* 结构强分割线：出版物栏头与页脚压线 */
+  --color-border-strong: #181818;
 
   /* ============================================================
-   * 3. 文字颜色
+   * 3. 墨色文字层级
    * ============================================================ */
 
-  /* 标题：深灰紫 */
-  --color-heading: #2b2640;
-  /* 正文：柔和深灰 */
-  --color-text: #3d3a4e;
-  /* 次要文字：摘要、元信息、占位说明 */
-  --color-text-muted: #767289;
-  /* 反白文字（紫色/深色背景上） */
-  --color-text-invert: #ffffff;
+  /* 主要标题与品牌字标：深墨黑 */
+  --color-heading: #181818;
+  /* 正文阅读墨色：略柔于纯黑，降低长文阅读疲劳 */
+  --color-text: #2a2a28;
+  /* 次要文字：摘要、元信息（保证 WCAG AA 对比度） */
+  --color-text-muted: #696963;
+  /* 极弱辅助文字：编号、装饰性英文栏眉 */
+  --color-text-subtle: #858580;
+  /* 反白文字 */
+  --color-text-invert: #f7f6f2;
 
   /* ============================================================
    * 4. 链接与交互状态
@@ -58,67 +63,65 @@
 
   --color-link: var(--color-brand);
   --color-link-hover: var(--color-brand-strong);
-  --color-link-visited: #7a3fd6;
-
-  /* 焦点环颜色（无障碍） */
+  --color-link-visited: #8a3529;
   --color-focus: var(--color-brand);
-
-  /* 选中态：导航当前栏目下划线 */
   --color-nav-active: var(--color-brand);
 
   /* ============================================================
-   * 5. 字体系统
-   *    优先系统字体，保证中文显示与加载性能，无网络字体依赖。
+   * 5. 字体体系 — 衬线叙事 × 瑞士无衬线 × 等宽参数
    * ============================================================ */
 
-  /* 西文字体栈：现代无衬线，科研平台气质 */
+  /* 中文正文与现代无衬线导航 */
   --font-sans:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue',
-    Arial, 'Noto Sans', sans-serif;
-  /* 中文优先：苹方 / 微软雅黑 / 思源黑体，回退系统默认 */
-  --font-zh:
-    'PingFang SC', 'Microsoft YaHei', 'Hiragino Sans GB', 'Source Han Sans SC',
-    'Noto Sans CJK SC', sans-serif;
-  /* 衬线（文章正文使用，提升学术书刊气质）
-   * 中文优先思源宋体/Noto Serif SC，英文优先 Georgia。
-   * 回退系统宋体（SimSun/宋体），确保 Windows 和移动端不因字体缺失产生排版问题。
-   */
-  --font-serif:
-    'Source Han Serif SC', 'Noto Serif CJK SC', 'Noto Serif SC', Georgia,
-    'Songti SC', 'SimSun', 'STSong', 'Times New Roman', serif;
+    'Inter', 'Noto Sans CJK SC', 'PingFang SC', 'Source Han Sans SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont,
+    sans-serif;
 
-  /* 统一应用：中文优先回退西文 */
-  --font-body: var(--font-zh), var(--font-sans);
-  --font-display: var(--font-zh), var(--font-sans);
+  /* 中文衬线标题与品牌字标（思源宋体 / Noto Serif SC） */
+  --font-serif:
+    'Noto Serif SC', 'Source Han Serif SC', 'Noto Serif CJK SC',
+    'Songti SC', 'STSong', Georgia, serif;
+
+  /* 英文展示性衬线（用于专题、栏目英文标题） */
+  --font-editorial-en: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+
+  /* 日期、编号、期号与技术参数（IBM Plex Mono） */
+  --font-mono:
+    'IBM Plex Mono', 'Noto Sans Mono CJK SC', ui-monospace, SFMono-Regular,
+    Menlo, Monaco, Consolas, monospace;
+
+  /* 语义映射 */
+  --font-body: var(--font-sans);
+  --font-display: var(--font-serif);
 
   /* ============================================================
-   * 6. 字号层级（rem 基准，响应式可微调）
+   * 6. 字号与排版节律
    * ============================================================ */
 
-  --fs-root: 16px; /* html 基准 */
-  --fs-xs: 0.75rem; /* 12px — 元信息、标签 */
-  --fs-sm: 0.875rem; /* 14px — 辅助文字 */
-  --fs-base: 1rem; /* 16px — 正文 */
-  --fs-md: 1.125rem; /* 18px — 引导段 */
-  --fs-lg: 1.375rem; /* 22px — 区块小标题 */
-  --fs-xl: 1.75rem; /* 28px — 页面标题 */
-  --fs-2xl: 2.25rem; /* 36px — 首页主标题 */
-  --fs-3xl: 2.75rem; /* 44px — 品牌大标题（预留） */
+  --fs-root: 16px;
+  --fs-2xs: 0.6875rem; /* 11px — 栏眉、微编号 */
+  --fs-xs: 0.75rem; /* 12px — 日期、元信息 */
+  --fs-sm: 0.875rem; /* 14px — 摘要、辅助正文 */
+  --fs-base: 1rem; /* 16px — 标准正文 */
+  --fs-md: 1.125rem; /* 18px — 导语、卡片标题 */
+  --fs-lg: 1.375rem; /* 22px — 区块标题 */
+  --fs-xl: 1.875rem; /* 30px — 页面标题 */
+  --fs-2xl: 2.375rem; /* 38px — 封面故事主标题 */
+  --fs-3xl: 3rem; /* 48px — 刊头 / 专题大字 */
 
-  /* 行高 */
-  --lh-tight: 1.2;
-  --lh-snug: 1.35;
-  --lh-normal: 1.6;
-  --lh-loose: 1.8;
+  --lh-tight: 1.18;
+  --lh-snug: 1.32;
+  --lh-normal: 1.65;
+  --lh-loose: 1.88;
 
-  /* 字重 */
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
   --fw-bold: 700;
+  --fw-heavy: 900;
 
   /* ============================================================
-   * 7. 间距系统（8px 基准网格）
+   * 7. 间距系统（8px 瑞士网格基准）
    * ============================================================ */
 
   --space-2xs: 0.25rem; /* 4px */
@@ -129,70 +132,52 @@
   --space-xl: 2rem; /* 32px */
   --space-2xl: 3rem; /* 48px */
   --space-3xl: 4rem; /* 64px */
-  --space-4xl: 6rem; /* 96px — 页面大留白 */
+  --space-4xl: 5.5rem; /* 88px */
 
   /* ============================================================
-   * 8. 布局尺寸
+   * 8. 网格与容器宽度（1200–1440px 出版物视宽）
    * ============================================================ */
 
-  /* 页面最大宽度：内容区（参考学术期刊，适中）
-   * 默认 72rem(1152px)；通过下方媒体查询在小屏桌面收缩、大屏放大，
-   * 避免小屏拥挤和大屏空旷。 */
-  --width-content: 72rem; /* 1152px */
-  /* 文章阅读区宽度（预留，三栏布局使用） */
-  --width-article: 48rem; /* 768px */
-  /* 导航栏高度 */
-  --height-header: 4.5rem; /* 72px 桌面 */
-  --height-header-mobile: 4rem; /* 64px 移动 */
+  --width-content: 82.5rem; /* 1320px */
+  --width-article: 44rem; /* 704px */
+  --height-header: 2.85rem; /* 46px 吸顶导航条高度 */
+  --height-header-mobile: 3.5rem; /* 56px 移动端顶栏高度 */
 
   /* ============================================================
-   * 9. 圆角与阴影（克制使用）
+   * 9. 锐利几何边角（克制：不采用大量圆角与投影）
    * ============================================================ */
 
-  --radius-sm: 4px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-pill: 999px;
+  --radius-none: 0px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-pill: 2px;
 
-  /* 导航栏：非常轻微的阴影 / 分隔线 */
-  --shadow-header: 0 1px 0 var(--color-border);
-  --shadow-header-float: 0 2px 12px rgba(43, 38, 64, 0.06);
-  /* 卡片阴影（预留） */
-  --shadow-card: 0 1px 3px rgba(43, 38, 64, 0.05);
+  --shadow-header: none;
+  --shadow-header-float: 0 1px 0 var(--color-border);
+  --shadow-card: none;
 
   /* ============================================================
-   * 10. 响应式断点
+   * 10. 动效与层级（克制自然）
    * ============================================================ */
 
-  --bp-sm: 640px; /* 小屏手机横屏 */
-  --bp-md: 768px; /* 平板 */
-  --bp-lg: 1024px; /* 桌面 */
-  --bp-xl: 1280px; /* 大屏桌面 */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 180ms ease;
+  --transition-base: 280ms var(--ease-editorial);
+  --transition-image: 650ms var(--ease-editorial);
 
-  /* ============================================================
-   * 11. 过渡与动效（克制，仅交互反馈）
-   * ============================================================ */
-
-  --transition-fast: 150ms ease;
-  --transition-base: 250ms ease;
-
-  /* z-index 层级 */
   --z-header: 100;
   --z-overlay: 200;
 }
 
 /* ============================================================
- * 基础排版应用
+ * 基础排版与全局重置增强
  * ============================================================ */
 
 html {
   font-size: var(--fs-root);
-  /* 预留滚动条空间，消除页面切换时 Header 横向抖动。
-   * 不同页面内容高度不同，垂直滚动条出现/消失会使 documentElement.clientWidth
-   * 变化约 15px，导致 margin-inline:auto 居中的 Header 水平中心偏移而抖动。
-   * stable 让所有页面统一预留滚动条槽位，clientWidth 保持一致。
-   * 移动端 overlay 滚动条不占宽度，不受影响。 */
   scrollbar-gutter: stable;
+  background-color: var(--color-bg);
 }
 
 body {
@@ -201,6 +186,9 @@ body {
   line-height: var(--lh-normal);
   color: var(--color-text);
   background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 h1,
@@ -209,15 +197,14 @@ h3,
 h4,
 h5,
 h6 {
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   color: var(--color-heading);
   line-height: var(--lh-snug);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-bold);
 }
 
 h1 {
   font-size: var(--fs-xl);
-  font-weight: var(--fw-bold);
   line-height: var(--lh-tight);
 }
 
@@ -242,24 +229,32 @@ a:hover {
   color: var(--color-link-hover);
 }
 
-a:visited {
-  color: var(--color-link-visited);
-}
-
 strong,
 b {
   font-weight: var(--fw-semibold);
 }
 
-/* 通用工具类（最小集合，避免过度抽象） */
+::selection {
+  background-color: rgba(182, 58, 43, 0.16);
+  color: var(--color-heading);
+}
+
+/* 焦点环（无障碍） */
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* 主内容网格容器 */
 .container {
   width: 100%;
   max-width: var(--width-content);
   margin-inline: auto;
-  padding-inline: var(--space-lg);
+  padding-inline: clamp(1.25rem, 3vw, 2.5rem);
 }
 
-.visually-hidden {
+.visually-hidden,
+.sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -271,28 +266,50 @@ b {
   border: 0;
 }
 
-/* 响应式：小屏缩减水平内边距 */
+/* 出版物通用栏目标签 */
+.editorial-rubric {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-mono);
+  font-size: var(--fs-2xs);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-brand);
+  line-height: 1.2;
+}
+
+.editorial-date {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--color-text-subtle);
+}
+
+/* 大屏适度放宽内容宽度（保持在 1200–1440px 区间） */
+@media (min-width: 1600px) {
+  :root {
+    --width-content: 86rem; /* 1376px */
+  }
+}
+
 @media (max-width: 768px) {
   :root {
     --fs-2xl: 1.75rem;
     --fs-xl: 1.5rem;
   }
+
   .container {
-    padding-inline: var(--space-md);
+    padding-inline: 1.125rem;
   }
 }
 
-/* 响应式：小屏桌面（1024-1279px）适度收缩容器宽度，增加留白
- * 1280px 视口下留白率从 0.10 提升至约 0.14 */
-@media (max-width: 1279px) and (min-width: 1024px) {
-  :root {
-    --width-content: 69rem; /* 1104px */
-  }
-}
-
-/* 响应式：大屏桌面（≥1536px）适度放大容器，减少空旷感 */
-@media (min-width: 1536px) {
-  :root {
-    --width-content: 80rem; /* 1280px */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
   }
 }

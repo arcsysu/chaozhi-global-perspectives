@@ -1,33 +1,24 @@
 ---
 /**
- * 文章卡片组件
+ * 出版物文章列表项组件 (ArticleCard)
  *
- * 展示单篇文章的标题、摘要、时间及可选左侧缩略图。
- * 被首页、主题合集、时间归档、搜索结果共用。
- *
- * 布局：
- * - 有缩略图：[左缩略图 120×80] [右：标题 / 摘要 / 时间]
- * - 无缩略图：纯文字单栏（标题 / 摘要 / 时间），不显示图片占位
- *
- * 首页不显示标签；其他页面可通过 showTags 控制是否展示标签。
+ * 用于频道页、主题合集页、年月归档页的文章列表展示。
+ * 无圆角卡片、无阴影，以精细横线、克制图文比例与中英混排层级组织信息。
  */
 import { withBase } from '@/utils/site';
+import EditorialCoverFallback from './EditorialCoverFallback.astro';
 
 interface Props {
   id: string;
   title: string;
   summary: string;
-  /** 发布时间或来源时间（ISO UTC 字符串），用于显示 */
   dateLabel: string;
-  /** 原始 ISO 时间，用于 <time datetime> */
   dateIso: string;
   coverImage: string | null;
-  /** 是否显示标签（首页不显示，主题/归档页可选） */
+  rubric?: string;
   showTags?: boolean;
   tags?: string[];
-  /** 文章详情页链接前缀，默认 /articles/ */
   linkPrefix?: string;
-  /** Demo 标记（开发环境预览用） */
   isDemo?: boolean;
 }
 
@@ -38,62 +29,69 @@ const {
   dateLabel,
   dateIso,
   coverImage,
+  rubric = '前沿观察',
   showTags = false,
   tags = [],
   linkPrefix = '/articles/',
   isDemo = false,
 } = Astro.props;
 
-const articleHref = withBase(`${linkPrefix}${id}/`);
+const articleHref = withBase(`${linkPrefix}${encodeURIComponent(id)}/`);
 ---
 
-<article class:list={['article-card', { 'article-card--has-image': coverImage }]}>
-  {
-    coverImage && (
-      <a href={articleHref} class="article-card__thumb" aria-label={title} tabindex="-1">
-        <img src={coverImage} alt="" loading="lazy" width="120" height="80" />
-      </a>
-    )
-  }
+<article class="article-card">
+  <a href={articleHref} class="article-card__thumb" aria-label={title} tabindex="-1">
+    {coverImage ? (
+      <img src={coverImage} alt="" loading="lazy" decoding="async" />
+    ) : (
+      <EditorialCoverFallback seed={id} rubric={rubric} aspect="thumb" />
+    )}
+  </a>
 
   <div class="article-card__body">
+    <div class="article-card__eyebrow">
+      <span class="article-card__rubric">{rubric}</span>
+      <span class="article-card__sep" aria-hidden="true">·</span>
+      <time class="article-card__date" datetime={dateIso}>{dateLabel}</time>
+    </div>
+
     <h3 class="article-card__title">
       <a href={articleHref}>
         {isDemo && <span class="article-card__demo-badge">演示</span>}
         {title}
       </a>
     </h3>
+
     <p class="article-card__summary">{summary}</p>
-    <div class="article-card__meta">
-      <time datetime={dateIso}>{dateLabel}</time>
-      {showTags && tags.length > 0 && (
-        <span class="article-card__tags">
-          {tags.map((t) => (
-            <a href={withBase(`/topics/${encodeURIComponent(t)}/`)} class="article-card__tag">{t}</a>
-          ))}
-        </span>
-      )}
-    </div>
+
+    {showTags && tags.length > 0 && (
+      <div class="article-card__tags">
+        {tags.slice(0, 5).map((t) => (
+          <a href={withBase(`/topics/${encodeURIComponent(t)}/`)} class="article-card__tag">
+            {t}
+          </a>
+        ))}
+      </div>
+    )}
   </div>
 </article>
 
 <style>
   .article-card {
-    display: flex;
-    gap: var(--space-md);
-    padding-block: var(--space-lg);
-    align-items: flex-start;
+    display: grid;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: clamp(1.25rem, 2.5vw, 2rem);
+    padding-block: clamp(1.5rem, 2.4vw, 2rem);
+    align-items: start;
   }
 
-  /* 缩略图 */
   .article-card__thumb {
-    flex-shrink: 0;
-    width: 120px;
-    height: 80px;
-    overflow: hidden;
-    border-radius: var(--radius-md);
-    background-color: var(--color-surface-alt);
     display: block;
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    background-color: var(--color-surface-alt);
+    border: 1px solid rgba(24, 24, 24, 0.08);
   }
 
   .article-card__thumb img {
@@ -101,24 +99,55 @@ const articleHref = withBase(`${linkPrefix}${id}/`);
     height: 100%;
     object-fit: cover;
     display: block;
+    transition: transform var(--transition-image);
   }
 
-  /* 正文区 */
+  .article-card__thumb:hover img {
+    transform: scale(1.03);
+  }
+
   .article-card__body {
-    flex: 1;
     min-width: 0;
   }
 
+  .article-card__eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-bottom: 0.45rem;
+    font-size: 0.75rem;
+  }
+
+  .article-card__rubric {
+    font-weight: 600;
+    color: var(--color-brand);
+    letter-spacing: 0.03em;
+  }
+
+  .article-card__sep {
+    color: var(--color-border);
+  }
+
+  .article-card__date {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: var(--color-text-subtle);
+  }
+
   .article-card__title {
-    font-size: var(--fs-md);
-    font-weight: var(--fw-semibold);
-    line-height: var(--lh-snug);
     margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.1875rem, 1.5vw, 1.375rem);
+    font-weight: 600;
+    line-height: 1.38;
   }
 
   .article-card__title a {
     color: var(--color-heading);
     text-decoration: none;
+    transition: color var(--transition-fast);
   }
 
   .article-card__title a:hover {
@@ -126,73 +155,69 @@ const articleHref = withBase(`${linkPrefix}${id}/`);
   }
 
   .article-card__summary {
-    margin-top: var(--space-xs);
-    font-size: var(--fs-sm);
+    margin: 0.6rem 0 0;
+    font-size: 0.9rem;
+    line-height: 1.72;
     color: var(--color-text-muted);
-    line-height: var(--lh-normal);
-    /* 限制 2-3 行，超出省略 */
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  .article-card__meta {
-    margin-top: var(--space-xs);
-    font-size: var(--fs-xs);
-    color: var(--color-text-muted);
-    display: flex;
-    align-items: center;
-    gap: var(--space-sm);
-    flex-wrap: wrap;
-  }
-
   .article-card__tags {
-    display: inline-flex;
-    gap: var(--space-2xs);
+    margin-top: 0.9rem;
+    display: flex;
     flex-wrap: wrap;
+    gap: 0.4rem;
   }
 
   .article-card__tag {
-    color: var(--color-brand);
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border: 1px solid var(--color-border);
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
     text-decoration: none;
-    padding: var(--space-2xs) var(--space-sm);
-    background-color: var(--color-brand-soft);
-    border-radius: var(--radius-pill);
-    font-size: var(--fs-xs);
+    transition:
+      color var(--transition-fast),
+      border-color var(--transition-fast),
+      background-color var(--transition-fast);
   }
 
   .article-card__tag:hover {
-    background-color: var(--color-brand-border);
-    color: var(--color-brand-strong);
+    color: var(--color-brand);
+    border-color: var(--color-brand);
+    background-color: var(--color-brand-soft);
   }
 
   .article-card__demo-badge {
     display: inline-block;
-    margin-right: var(--space-2xs);
-    padding: var(--space-2xs) var(--space-xs);
-    background-color: #fef3c7;
-    color: #92400e;
-    border-radius: var(--radius-sm);
-    font-size: var(--fs-xs);
-    font-weight: var(--fw-medium);
+    margin-right: 0.4rem;
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface-alt);
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
     vertical-align: middle;
   }
 
-  /* 无图时移除缩略图区域间距 */
-  .article-card:not(.article-card--has-image) {
-    padding-block: var(--space-lg);
-  }
-
-  /* 移动端：缩略图缩小 */
-  @media (max-width: 640px) {
-    .article-card__thumb {
-      width: 88px;
-      height: 64px;
+  @media (max-width: 720px) {
+    .article-card {
+      grid-template-columns: 1fr;
+      gap: 0.95rem;
+      padding-block: 1.5rem;
     }
 
-    .article-card {
-      gap: var(--space-sm);
+    .article-card__thumb {
+      aspect-ratio: 16 / 9.5;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .article-card__thumb img {
+      transition: none;
     }
   }
 </style>

@@ -1,12 +1,6 @@
 ---
 /**
- * 文章列表组件
- *
- * 接收文章元数据数组，渲染单列文章卡片列表，带细分隔线。
- * 被首页、主题合集、时间归档、搜索结果共用。
- *
- * 文章之间采用适当留白和细分隔线，单列线性排列。
- * 支持分页：通过 limit 控制每页显示数量，超过则截断。
+ * 文章列表容器组件 (ArticleList)
  */
 import ArticleCard from './ArticleCard.astro';
 import {
@@ -15,16 +9,13 @@ import {
   type DemoArticleMeta,
   type MergedArticleMeta,
 } from '@/utils/articles';
+import { formatMonoDate, getArticleRubric } from '@/utils/editorial';
 
 interface Props {
   articles: ArticleMeta[] | DemoArticleMeta[] | MergedArticleMeta[];
-  /** 每页显示数量，0 或不传表示全部 */
   limit?: number;
-  /** 是否显示标签（首页不显示） */
   showTags?: boolean;
-  /** 文章详情页链接前缀（默认 /articles/，MergedArticleMeta 会按 isDemo 自动切换） */
   linkPrefix?: string;
-  /** 空状态提示文本 */
   emptyText?: string;
 }
 
@@ -37,14 +28,6 @@ const {
 } = Astro.props;
 
 const list = limit > 0 ? articles.slice(0, limit) : articles;
-
-/** 格式化日期为中文显示 */
-function formatDate(iso: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
-}
 ---
 
 {
@@ -53,23 +36,27 @@ function formatDate(iso: string): string {
   ) : (
     <section class="article-list" aria-label="文章列表">
       {list.map((article) => {
-        // MergedArticleMeta 优先判断 isDemo；兼容旧 DemoArticleMeta 的 internal 字段
-        const isMergedDemo = 'isDemo' in article && (article as MergedArticleMeta).isDemo === true;
-        const isLegacyDemo = !isMergedDemo && 'internal' in article && (article as DemoArticleMeta).internal === true;
+        const isMergedDemo =
+          'isDemo' in article && (article as MergedArticleMeta).isDemo === true;
+        const isLegacyDemo =
+          !isMergedDemo &&
+          'internal' in article &&
+          (article as DemoArticleMeta).internal === true;
         const isDemo = isMergedDemo || isLegacyDemo;
-        // MergedArticleMeta：按 isDemo 自动切换链接前缀；否则用传入 linkPrefix（默认 /articles/）
         const resolvedPrefix = linkPrefix ?? (isDemo ? '/demo/' : '/articles/');
-        const dateIso = 'publishedAt' in article
-          ? article.publishedAt
-          : (article as DemoArticleMeta).sourceTime;
+        const dateIso =
+          'publishedAt' in article
+            ? article.publishedAt
+            : (article as DemoArticleMeta).sourceTime;
         return (
           <ArticleCard
             id={article.id}
             title={article.title}
             summary={article.summary}
-            dateLabel={formatDate(dateIso)}
+            dateLabel={formatMonoDate(dateIso)}
             dateIso={dateIso}
             coverImage={article.coverImage}
+            rubric={getArticleRubric(article.tags)}
             showTags={showTags}
             tags={flattenTags(article.tags)}
             linkPrefix={resolvedPrefix}
@@ -87,9 +74,12 @@ function formatDate(iso: string): string {
     flex-direction: column;
   }
 
-  /* 文章之间的细分隔线 */
   .article-list :global(.article-card) {
     border-bottom: 1px solid var(--color-border);
+  }
+
+  .article-list :global(.article-card:first-child) {
+    padding-top: 0;
   }
 
   .article-list :global(.article-card:last-child) {
@@ -97,12 +87,11 @@ function formatDate(iso: string): string {
   }
 
   .article-list__empty {
-    padding: var(--space-3xl) var(--space-lg);
+    padding: 3.5rem 1.5rem;
     text-align: center;
     color: var(--color-text-muted);
-    font-size: var(--fs-md);
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-lg);
+    font-size: var(--fs-base);
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
   }
 </style>

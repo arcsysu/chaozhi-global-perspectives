@@ -1,0 +1,151 @@
+---
+/**
+ * 无封面图文章的科学编辑式视觉兜底图版 (EditorialCoverFallback)
+ *
+ * 为缺少封面图的文章提供克制、统一、具有科学出版物美感的程序化 SVG 图形，
+ * 绝不将其标注为真实实验数据或科学模拟结果，仅作为纯编辑视觉图版。
+ */
+interface Props {
+  seed: string;
+  rubric: string;
+  aspect?: 'wide' | 'card' | 'thumb';
+}
+
+const { seed, rubric, aspect = 'card' } = Astro.props;
+
+// 基于文章 ID 确定性地选择一种几何视觉母题（0~3）
+let hash = 0;
+for (let i = 0; i < seed.length; i++) {
+  hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
+}
+const variant = hash % 4;
+---
+
+<div class:list={['editorial-plate', `editorial-plate--${aspect}`]} aria-hidden="true">
+  {variant === 0 && (
+    <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" class="editorial-plate__svg">
+      <rect width="600" height="400" fill="#EAE6DC" />
+      <g stroke="#182524" stroke-opacity="0.14" stroke-width="1" fill="none">
+        <line x1="60" y1="0" x2="60" y2="400" />
+        <line x1="180" y1="0" x2="180" y2="400" />
+        <line x1="300" y1="0" x2="300" y2="400" />
+        <line x1="420" y1="0" x2="420" y2="400" />
+        <line x1="540" y1="0" x2="540" y2="400" />
+        <line x1="0" y1="100" x2="600" y2="100" />
+        <line x1="0" y1="200" x2="600" y2="200" />
+        <line x1="0" y1="300" x2="600" y2="300" />
+      </g>
+      <g fill="none" stroke="#182524" stroke-opacity="0.52" stroke-width="1.2">
+        <ellipse cx="320" cy="205" rx="190" ry="118" transform="rotate(-14 320 205)" />
+        <ellipse cx="320" cy="205" rx="150" ry="90" transform="rotate(-14 320 205)" />
+        <ellipse cx="320" cy="205" rx="108" ry="62" transform="rotate(-14 320 205)" />
+        <ellipse cx="320" cy="205" rx="68" ry="36" transform="rotate(-14 320 205)" />
+      </g>
+      <circle cx="320" cy="205" r="5" fill="#B63A2B" />
+      <line x1="90" y1="262" x2="530" y2="152" stroke="#B63A2B" stroke-width="1.2" stroke-dasharray="4 4" />
+    </svg>
+  )}
+
+  {variant === 1 && (
+    <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" class="editorial-plate__svg">
+      <rect width="600" height="400" fill="#182524" />
+      <g stroke="#F7F6F2" stroke-opacity="0.1" stroke-width="1" fill="none">
+        <line x1="0" y1="80" x2="600" y2="80" />
+        <line x1="0" y1="160" x2="600" y2="160" />
+        <line x1="0" y1="240" x2="600" y2="240" />
+        <line x1="0" y1="320" x2="600" y2="320" />
+        <line x1="150" y1="0" x2="150" y2="400" />
+        <line x1="300" y1="0" x2="300" y2="400" />
+        <line x1="450" y1="0" x2="450" y2="400" />
+      </g>
+      <g fill="none" stroke="#F7F6F2" stroke-opacity="0.55" stroke-width="1.25">
+        <path d="M0 245 Q 75 150, 150 200 T 300 185 T 450 220 T 600 165" />
+        <path d="M0 265 Q 75 180, 150 225 T 300 212 T 450 242 T 600 192" stroke-opacity="0.34" />
+        <path d="M0 220 Q 75 120, 150 172 T 300 156 T 450 195 T 600 135" stroke-opacity="0.28" />
+      </g>
+      <path d="M0 200 Q 150 90, 300 200 T 600 200" fill="none" stroke="#E06D5B" stroke-width="1.5" />
+      <circle cx="300" cy="200" r="4.5" fill="#E06D5B" />
+    </svg>
+  )}
+
+  {variant === 2 && (
+    <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" class="editorial-plate__svg">
+      <rect width="600" height="400" fill="#ECE8DF" />
+      <g fill="none" stroke="#182524" stroke-opacity="0.45" stroke-width="1.1">
+        <circle cx="240" cy="200" r="135" />
+        <circle cx="360" cy="200" r="135" />
+        <circle cx="300" cy="200" r="78" stroke-dasharray="3 4" />
+        <line x1="60" y1="200" x2="540" y2="200" stroke-opacity="0.24" />
+        <line x1="300" y1="40" x2="300" y2="360" stroke-opacity="0.24" />
+      </g>
+      <circle cx="240" cy="200" r="4" fill="#182524" />
+      <circle cx="360" cy="200" r="4" fill="#182524" />
+      <rect x="296" y="196" width="8" height="8" fill="#B63A2B" />
+    </svg>
+  )}
+
+  {variant === 3 && (
+    <svg viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" class="editorial-plate__svg">
+      <rect width="600" height="400" fill="#212B2A" />
+      <g stroke="#F7F6F2" stroke-opacity="0.24" stroke-width="1" fill="none">
+        <polygon points="300,64 446,148 446,252 300,336 154,252 154,148" />
+        <polygon points="300,108 408,170 408,230 300,292 192,230 192,170" />
+        <line x1="300" y1="64" x2="300" y2="336" />
+        <line x1="154" y1="148" x2="446" y2="252" />
+        <line x1="446" y1="148" x2="154" y2="252" />
+      </g>
+      <circle cx="300" cy="200" r="24" fill="none" stroke="#E06D5B" stroke-width="1.5" />
+      <circle cx="300" cy="200" r="4" fill="#E06D5B" />
+    </svg>
+  )}
+
+  {aspect !== 'thumb' && (
+    <div class:list={['editorial-plate__badge', { 'is-dark': variant === 1 || variant === 3 }]}>
+      <span class="editorial-plate__label">{rubric}</span>
+      <span class="editorial-plate__mark">EDITORIAL PLATE</span>
+    </div>
+  )}
+</div>
+
+<style>
+  .editorial-plate {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .editorial-plate__svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .editorial-plate__badge {
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    bottom: 0.85rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid rgba(24, 24, 24, 0.22);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.12em;
+    color: rgba(24, 24, 24, 0.72);
+  }
+
+  .editorial-plate__badge.is-dark {
+    border-top-color: rgba(247, 246, 242, 0.22);
+    color: rgba(247, 246, 242, 0.78);
+  }
+
+  .editorial-plate__label {
+    font-family: var(--font-sans);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+</style>

@@ -1,32 +1,18 @@
 ---
 /**
- * 标题搜索面板 (SearchPanel)
+ * 出版物标题检索面板 (SearchPanel)
  *
- * 功能：
- * - 点击搜索图标 → 展开搜索框（覆盖层下拉）。
- * - 标题搜索（不含正文），支持中英文，英文大小写不敏感。
- * - 实时输入实时搜索（防抖 150ms）。
- * - 结果仅展示标题与发布日期，简洁列表风格。
- * - 无结果显示空状态。
- * - ESC 关闭，关闭后焦点回到触发按钮。
- * - 移动端友好：全宽下拉，触摸友好的结果项。
- *
- * 数据来源：构建时生成的静态 JSON (/search-index.json)，原生 JS fetch 加载。
- * 无数据库、无搜索服务端、无第三方库。
- *
- * 内容隔离：
- * - Demo 文章在开发环境通过 isDemo 字段标识，链接前缀 /demo/。
- * - 生产构建索引不含 Demo。
+ * 数据来源：静态 JSON (/search-index.json)，原生 JS 实时防抖检索。
+ * 暖白纸张质感、精细横线、朱砂红悬停反馈。
  */
 ---
 
-<!-- 搜索面板（默认隐藏，JS 控制展开） -->
 <div
   class="search-panel"
   id="search-panel"
   role="dialog"
   aria-modal="false"
-  aria-label="标题搜索"
+  aria-label="标题检索"
   hidden
 >
   <div class="search-panel__inner">
@@ -34,12 +20,12 @@
       <svg
         class="search-panel__icon"
         xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
+        width="18"
+        height="18"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        stroke-width="2"
+        stroke-width="1.75"
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
@@ -51,7 +37,7 @@
         type="search"
         class="search-panel__input"
         id="search-input"
-        placeholder="搜索文章标题…"
+        placeholder="输入关键词检索文章标题（支持中英文）…"
         autocomplete="off"
         aria-label="搜索关键词"
         aria-controls="search-results"
@@ -62,14 +48,15 @@
         id="search-close"
         aria-label="关闭搜索"
       >
+        <span class="search-panel__esc">ESC</span>
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          width="18"
-          height="18"
+          width="16"
+          height="16"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="2"
+          stroke-width="1.75"
           stroke-linecap="round"
           stroke-linejoin="round"
           aria-hidden="true"
@@ -86,20 +73,14 @@
       role="listbox"
       aria-label="搜索结果"
     >
-      <!-- 初始提示（未输入时） -->
       <p class="search-panel__hint" id="search-hint">
-        输入关键词搜索文章标题，支持中英文。
+        可检索超算名称、科学领域、项目代号或文章标题关键词。
       </p>
-      <!-- 结果列表由 JS 动态渲染 -->
     </div>
   </div>
 </div>
 
 <script>
-  // ──────────────────────────────────────────────
-  // 搜索面板交互（原生 JS，无依赖）
-  // ──────────────────────────────────────────────
-
   interface SearchEntry {
     id: string;
     title: string;
@@ -116,14 +97,13 @@
   const closeBtn = document.getElementById('search-close');
   const trigger = document.getElementById('search-trigger');
 
-  // BASE_URL 兼容（从 data 属性读取，由 Header 注入）
-  const baseUrl = trigger?.dataset.base || '/';
+  const rawBase = trigger?.dataset.base || '/';
+  const baseUrl = rawBase.endsWith('/') ? rawBase : `${rawBase}/`;
 
   let searchIndex: SearchEntry[] | null = null;
   let debounceTimer: ReturnType<typeof setTimeout> | null = null;
   let lastTrigger: HTMLElement | null = null;
 
-  /** 懒加载搜索索引（首次打开时 fetch） */
   async function loadIndex(): Promise<SearchEntry[]> {
     if (searchIndex) return searchIndex;
     try {
@@ -136,35 +116,40 @@
     return searchIndex;
   }
 
-  /** 格式化日期为中文显示 */
-  function formatDate(iso: string): string {
+  function formatMonoDate(iso: string): string {
     if (!iso) return '';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '';
-    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}.${m}.${day}`;
   }
 
-  /**
-   * 标题搜索（大小写不敏感）。
-   * 支持中英文混合，用 toLowerCase() 统一比较。
-   * 返回最多 20 条结果。
-   */
   function search(query: string, index: SearchEntry[]): SearchEntry[] {
     const q = query.trim().toLowerCase();
     if (!q) return [];
     return index
-      .filter((e) => e.title.toLowerCase().includes(q))
+      .filter(
+        (e) =>
+          e.title.toLowerCase().includes(q) ||
+          e.summary.toLowerCase().includes(q),
+      )
       .slice(0, 20);
   }
 
-  /** 渲染搜索结果 */
+  function escapeHtml(str: string): string {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
   function renderResults(query: string, results: SearchEntry[]): void {
     if (!resultsContainer || !hint) return;
 
     if (!query.trim()) {
       hint.style.display = '';
       resultsContainer.innerHTML = '';
-      // 重新插入提示（innerHTML 清空了）
       resultsContainer.appendChild(hint);
       return;
     }
@@ -172,7 +157,7 @@
     hint.style.display = 'none';
 
     if (results.length === 0) {
-      resultsContainer.innerHTML = `<p class="search-panel__empty">未找到与「${escapeHtml(query)}」相关的文章。</p>`;
+      resultsContainer.innerHTML = `<p class="search-panel__empty">未检索到与「${escapeHtml(query)}」匹配的文章。</p>`;
       return;
     }
 
@@ -184,8 +169,9 @@
 
         return `
           <a href="${href}" class="search-result" role="option">
+            <time class="search-result__date">${formatMonoDate(e.publishedAt)}</time>
             <span class="search-result__title">${escapeHtml(e.title)}</span>
-            <time class="search-result__date">${formatDate(e.publishedAt)}</time>
+            <span class="search-result__arrow" aria-hidden="true">→</span>
           </a>
         `;
       })
@@ -194,14 +180,6 @@
     resultsContainer.innerHTML = html;
   }
 
-  /** HTML 转义防注入 */
-  function escapeHtml(str: string): string {
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
-
-  /** 打开搜索面板 */
   async function openPanel(): Promise<void> {
     if (!panel || !input) return;
     lastTrigger = document.activeElement as HTMLElement;
@@ -210,13 +188,11 @@
       panel.classList.add('is-open');
       input.focus();
     });
-    // 懒加载索引
     if (!searchIndex) {
       await loadIndex();
     }
   }
 
-  /** 关闭搜索面板 */
   function closePanel(): void {
     if (!panel || !input) return;
     panel.classList.remove('is-open');
@@ -227,20 +203,20 @@
       hint.style.display = '';
       resultsContainer?.appendChild(hint);
     }
-    // 焦点回到触发按钮
     lastTrigger?.focus();
     lastTrigger = null;
   }
 
-  // ── 事件绑定 ──
+  trigger?.addEventListener('click', () => {
+    if (panel && !panel.hidden) {
+      closePanel();
+    } else {
+      openPanel();
+    }
+  });
 
-  // 触发按钮点击 → 打开
-  trigger?.addEventListener('click', openPanel);
-
-  // 关闭按钮
   closeBtn?.addEventListener('click', closePanel);
 
-  // 输入防抖搜索
   input?.addEventListener('input', () => {
     if (debounceTimer) clearTimeout(debounceTimer);
     debounceTimer = setTimeout(async () => {
@@ -251,14 +227,12 @@
     }, 150);
   });
 
-  // ESC 关闭
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && panel && !panel.hidden) {
       closePanel();
     }
   });
 
-  // 点击面板外部关闭
   document.addEventListener('click', (e) => {
     if (!panel || panel.hidden) return;
     const target = e.target as Node;
@@ -267,11 +241,9 @@
     }
   });
 
-  // 结果链接点击后关闭面板
   resultsContainer?.addEventListener('click', (e) => {
     const target = e.target as HTMLElement;
     if (target.closest('a')) {
-      // 延迟关闭，让导航先发生
       setTimeout(closePanel, 100);
     }
   });
@@ -285,13 +257,12 @@
     right: 0;
     z-index: var(--z-header, 100);
     background-color: var(--color-surface);
-    border-top: 1px solid var(--color-border);
-    box-shadow: var(--shadow-header-float, 0 4px 12px rgba(0, 0, 0, 0.08));
+    border-bottom: 1.5px solid var(--color-border-strong);
     opacity: 0;
-    transform: translateY(-8px);
+    transform: translateY(-6px);
     transition:
-      opacity var(--transition-fast, 0.15s),
-      transform var(--transition-fast, 0.15s);
+      opacity var(--transition-fast),
+      transform var(--transition-fast);
     pointer-events: none;
   }
 
@@ -306,28 +277,26 @@
   }
 
   .search-panel__inner {
-    max-width: var(--width-content, 760px);
+    max-width: 56rem;
     margin-inline: auto;
-    padding: var(--space-md, 16px) var(--space-lg, 24px) var(--space-lg, 24px);
+    padding: 1.25rem clamp(1.25rem, 3vw, 2.5rem) 1.5rem;
   }
 
   .search-panel__input-row {
     display: flex;
     align-items: center;
-    gap: var(--space-sm, 8px);
-    border: 1px solid var(--color-border, #e5e7eb);
-    border-radius: var(--radius-md, 8px);
-    padding: var(--space-sm, 8px) var(--space-md, 12px);
-    background-color: var(--color-surface-alt, #fafafa);
+    gap: 0.75rem;
+    border-bottom: 1.5px solid var(--color-border-strong);
+    padding-bottom: 0.65rem;
+    transition: border-color var(--transition-fast);
   }
 
   .search-panel__input-row:focus-within {
-    border-color: var(--color-brand, #6d4aff);
-    box-shadow: 0 0 0 2px var(--color-brand-soft, #ede9fe);
+    border-bottom-color: var(--color-brand);
   }
 
   .search-panel__icon {
-    color: var(--color-text-muted, #6b7280);
+    color: var(--color-text-subtle);
     flex-shrink: 0;
   }
 
@@ -336,124 +305,128 @@
     border: none;
     outline: none;
     background: transparent;
-    font-size: var(--fs-base, 16px);
-    color: var(--color-text, #1f2937);
-    padding: var(--space-xs, 4px) 0;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    color: var(--color-heading);
+    padding: 0.2rem 0;
   }
 
   .search-panel__input::placeholder {
-    color: var(--color-text-muted, #9ca3af);
+    color: var(--color-text-subtle);
+  }
+
+  .search-panel__input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
   }
 
   .search-panel__close {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-sm, 4px);
-    color: var(--color-text-muted, #6b7280);
+    gap: 0.35rem;
+    padding: 0.25rem 0.45rem;
+    border: 1px solid var(--color-border);
+    background: transparent;
+    color: var(--color-text-muted);
     cursor: pointer;
     flex-shrink: 0;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .search-panel__esc {
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
   }
 
   .search-panel__close:hover {
-    color: var(--color-heading, #111827);
-    background-color: var(--color-border, #f3f4f6);
+    color: var(--color-brand);
+    border-color: var(--color-brand);
   }
 
   .search-panel__results {
-    margin-top: var(--space-md, 16px);
-    max-height: 60vh;
+    margin-top: 0.75rem;
+    max-height: 55vh;
     overflow-y: auto;
   }
 
   .search-panel__hint {
-    text-align: center;
-    color: var(--color-text-muted, #9ca3af);
-    font-size: var(--fs-sm, 14px);
-    padding: var(--space-xl, 32px) 0;
+    text-align: left;
+    color: var(--color-text-subtle);
+    font-size: 0.8125rem;
+    padding: 1rem 0 0.25rem;
   }
 
-  /* ─── 搜索结果项 & 空状态 ─────────────────────────────────────
-   * 关键根因：结果由 renderResults() 通过 innerHTML 动态生成，这些 DOM 节点
-   * 不带 Astro scoped 注入的 data-astro-cid 属性。因此 scoped 选择器会编译成
-   * .search-result[data-astro-cid-lsfpl5zw] 而无法命中动态节点，导致标题/日期
-   * 挤成一行、分隔线和内边距全部失效。
-   *
-   * 修复：把【整个复合选择器】包进 :global()，例如 :global(.search-panel__results
-   * .search-result)，使规则不带 cid 约束、对 innerHTML 节点生效；同时以
-   * .search-panel__results 作前缀限定作用域，避免污染页面其它组件。
-   * （注意：写 :global(.search-panel__results) .search-result 是错的——Astro 只
-   *  让前半段全局，后半段 .search-result 仍会被加 cid，实测不生效。）
-   * 空状态文案也由 innerHTML 动态生成，同理处理。
-   */
-
-  /* 每篇文章：独立块级列表项，独占一行，浅灰紫分隔线 */
   :global(.search-panel__results .search-result) {
-    display: block;
-    padding: var(--space-md, 14px) var(--space-md, 12px);
-    border-bottom: 1px solid #d9d2e6;
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr) 1.25rem;
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.85rem 0.5rem;
+    border-bottom: 1px solid var(--color-border);
     text-decoration: none;
-    transition: background-color var(--transition-fast, 0.15s);
+    transition: background-color var(--transition-fast);
   }
 
   :global(.search-panel__results .search-result:last-child) {
     border-bottom: none;
   }
 
-  /* 标题：16px，weight 600，深灰紫 #30273B（第一行） */
-  :global(.search-panel__results .search-result__title) {
-    display: block;
-    font-size: 16px;
-    font-weight: 600;
-    color: #30273b;
-    line-height: 1.4;
-    transition: color var(--transition-fast, 0.15s);
-  }
-
-  /* 日期：12px，常规字重，浅灰紫 #91879C（第二行，独占一行） */
   :global(.search-panel__results .search-result__date) {
-    display: block;
-    margin-top: 4px;
-    font-size: 12px;
-    font-weight: 400;
-    color: #91879c;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-subtle);
+    white-space: nowrap;
   }
 
-  /* 悬停 / 键盘聚焦：整条结果区域淡紫背景 #F3ECFF，其它条目不受影响 */
+  :global(.search-panel__results .search-result__title) {
+    font-family: var(--font-serif);
+    font-size: 0.96875rem;
+    font-weight: 600;
+    color: var(--color-heading);
+    line-height: 1.45;
+    transition: color var(--transition-fast);
+  }
+
+  :global(.search-panel__results .search-result__arrow) {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--color-text-subtle);
+    text-align: right;
+    transition: transform var(--transition-fast), color var(--transition-fast);
+  }
+
   :global(.search-panel__results .search-result:hover),
   :global(.search-panel__results .search-result:focus-visible) {
-    background-color: #f3ecff;
+    background-color: var(--color-surface-alt);
     outline: none;
   }
 
-  /* 悬停时标题转品牌紫强调 */
-  :global(.search-panel__results .search-result:hover .search-result__title) {
-    color: var(--color-brand, #6d4aff);
+  :global(.search-panel__results .search-result:hover .search-result__title),
+  :global(.search-panel__results .search-result:hover .search-result__arrow) {
+    color: var(--color-brand);
   }
 
-  /* 键盘 Tab 聚焦：清晰内嵌焦点环 */
-  :global(.search-panel__results .search-result:focus-visible) {
-    box-shadow: inset 0 0 0 2px var(--color-brand, #6d4aff);
+  :global(.search-panel__results .search-result:hover .search-result__arrow) {
+    transform: translateX(3px);
   }
 
-  /* 空状态（innerHTML 动态生成，需 :global 限定在结果容器内） */
   :global(.search-panel__results .search-panel__empty) {
-    text-align: center;
-    color: var(--color-text-muted, #6b7280);
-    font-size: var(--fs-sm, 14px);
-    padding: var(--space-xl, 32px) 0;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+    padding: 1.5rem 0;
   }
 
-  /* 移动端：全宽，触摸友好的留白 */
-  @media (max-width: 768px) {
-    .search-panel__inner {
-      padding: var(--space-sm, 8px) var(--space-md, 12px) var(--space-md, 12px);
+  @media (max-width: 640px) {
+    :global(.search-panel__results .search-result) {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.25rem;
+      padding: 0.85rem 0.25rem;
     }
 
-    :global(.search-panel__results .search-result) {
-      padding: var(--space-md, 12px);
+    :global(.search-panel__results .search-result__arrow) {
+      display: none;
     }
   }
 </style>

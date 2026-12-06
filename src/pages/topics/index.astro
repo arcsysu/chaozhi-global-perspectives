@@ -11,21 +11,22 @@ const totalSubjects = allTagStats.length;
 ---
 
 <BaseLayout
-  title="探索主题"
-  description="从计算技术到科学发现，探索我们持续关注的前沿领域。"
+  title="主题索引"
+  description="按科学智能体、项目跟踪、科学领域与实施主体检索全球计算与科学前沿观察。"
 >
   <Container>
     <div class="subject-page" data-subject-page>
       <div class="subject-masthead" aria-hidden="true">
         <span>CHAOZHI / SUBJECT INDEX</span>
-        <span>HPC · AI · SCIENCE</span>
+        <span>COMPUTING · AI · SCIENCE</span>
       </div>
 
       <div class="subject-layout">
         <aside class="editorial-panel" aria-labelledby="subject-page-title">
-          <p class="editorial-panel__section">EXPLORE / 01</p>
-          <h1 id="subject-page-title">探索主题</h1>
-          <p class="editorial-panel__intro">从计算技术到科学发现。</p>
+          <p class="editorial-panel__section">INDEX / 01</p>
+          <h1 id="subject-page-title">主题索引</h1>
+          <p class="editorial-panel__title-en">Subject Directory</p>
+          <p class="editorial-panel__intro">从算力基础设施、科研智能体到具体科学问题，按知识谱系检索持续追踪的前沿方向。</p>
 
           <div class="editorial-panel__archive">
             <p class="editorial-panel__total">{String(totalSubjects).padStart(3, '0')}</p>
@@ -33,13 +34,13 @@ const totalSubjects = allTagStats.length;
           </div>
 
           <span class="editorial-panel__rule" aria-hidden="true"></span>
-          <p class="editorial-panel__note">每一个主题，都是探索科学前沿的入口。</p>
+          <p class="editorial-panel__note">每一个主题，都是追踪科学演进的坐标入口。</p>
         </aside>
 
         <section class="subject-directory" aria-labelledby="subject-directory-title">
           <div class="subject-directory__heading">
             <h2 id="subject-directory-title">ALL SUBJECTS</h2>
-            <p>按类别分区 · 类内按文章数排序</p>
+            <p>按四类规范分区 · 类内按文章数降序</p>
           </div>
 
           <label class="subject-search">
@@ -50,12 +51,12 @@ const totalSubjects = allTagStats.length;
             <span class="sr-only">搜索主题名称</span>
             <input
               type="search"
-              placeholder="搜索主题名称..."
+              placeholder="筛选主题、超算名称、研究机构或科学领域..."
               autocomplete="off"
               data-subject-search
             />
             <span class="subject-search__count" data-match-count aria-live="polite">
-              {totalSubjects} 个匹配
+              {totalSubjects} 项匹配
             </span>
           </label>
 
@@ -74,9 +75,13 @@ const totalSubjects = allTagStats.length;
                     aria-labelledby={`subject-category-${category}`}
                     hidden={tags.length === 0}
                   >
-                    <h3 class="subject-category__title" id={`subject-category-${category}`}>
-                      {category}
-                    </h3>
+                    <header class="subject-category__head">
+                      <h3 class="subject-category__title" id={`subject-category-${category}`}>
+                        {category}
+                      </h3>
+                      <span class="subject-category__count">{tags.length} 主题</span>
+                    </header>
+
                     <div class="subject-category__body">
                       {tags.length === 0 ? (
                         <p class="subject-category__empty">暂无主题</p>
@@ -170,8 +175,8 @@ const totalSubjects = allTagStats.length;
           }
 
           <div class="subject-directory__foot" aria-hidden="true">
-            <span>A GROWING INDEX OF IDEAS</span>
-            <span>HPC / AI / SCIENCE</span>
+            <span>A LIVING TAXONOMY OF COMPUTING & SCIENCE</span>
+            <span>COMPUTING / AI / SCIENCE</span>
           </div>
         </section>
       </div>
@@ -180,14 +185,9 @@ const totalSubjects = allTagStats.length;
 </BaseLayout>
 
 <script>
-  // ClientRouter 兼容：站内导航（首页/文章页 → 主题页）swap DOM 后，
-  // 原 [data-subject-page] 元素被替换为新节点，data-searchReady 标记不存在，
-  // 且模块脚本不会重新执行 → 需用 astro:page-load 在每次页面加载后重新初始化。
-  // 与 ArticleTOC / CopyLinkButton 等组件一致；data-search-ready 兜底防重复绑定。
   function initSubjectSearch() {
     const page = document.querySelector<HTMLElement>('[data-subject-page]');
-    if (!page) return; // 非主题页
-    if (page.dataset.searchReady === 'true') return;
+    if (!page || page.dataset.searchReady === 'true') return;
     page.dataset.searchReady = 'true';
 
     const input = page.querySelector<HTMLInputElement>('[data-subject-search]');
@@ -200,7 +200,6 @@ const totalSubjects = allTagStats.length;
     const normalize = (value: string) =>
       value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('zh-CN');
 
-    // 预计算每个 item 的匹配文本（规范化 tag 名 + 显示名），避免每次输入重复计算。
     const itemMatchTexts = items.map((item) => {
       const tagName = normalize(item.dataset.subjectName ?? '');
       const displayName = normalize(
@@ -248,7 +247,7 @@ const totalSubjects = allTagStats.length;
         });
       }
 
-      count.textContent = `${visibleCount} 个匹配`;
+      count.textContent = `${visibleCount} 项匹配`;
       if (empty) empty.hidden = visibleCount !== 0;
     };
 
@@ -268,205 +267,130 @@ const totalSubjects = allTagStats.length;
 </script>
 
 <style>
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
   .subject-page {
-    padding-block: 1.35rem var(--space-3xl);
+    padding-block: 1.5rem var(--space-3xl);
   }
 
   .subject-masthead {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-lg);
-    padding-bottom: 0.9rem;
+    gap: 1rem;
+    padding-bottom: 0.85rem;
     border-bottom: 1px solid var(--color-border);
-    color: #918ca3;
-    font-size: 0.65rem;
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.17em;
-    line-height: 1.4;
+    color: var(--color-text-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
   }
 
   .subject-layout {
     display: grid;
-    grid-template-columns: minmax(14rem, 0.28fr) minmax(0, 0.72fr);
-    gap: clamp(2.75rem, 5vw, 4rem);
-    padding-top: 2.7rem;
+    grid-template-columns: minmax(15rem, 0.28fr) minmax(0, 0.72fr);
+    gap: clamp(2.5rem, 5vw, 4.5rem);
+    padding-top: 2.5rem;
   }
 
   .editorial-panel {
     position: sticky;
-    top: calc(var(--height-header) + 1.5rem);
+    top: calc(var(--height-header) + 1.75rem);
     align-self: start;
   }
 
-  .editorial-panel__section,
-  .editorial-panel__label,
-  .subject-directory__heading,
-  .subject-directory__foot {
-    font-size: 0.68rem;
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.13em;
-  }
-
   .editorial-panel__section {
-    margin: 0 0 1.25rem;
+    margin: 0 0 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
     color: var(--color-brand);
   }
 
   .editorial-panel h1 {
     margin: 0;
-    font-size: clamp(2.35rem, 3.5vw, 2.75rem);
-    font-weight: var(--fw-semibold);
-    letter-spacing: -0.055em;
-    line-height: 1.12;
+    font-family: var(--font-serif);
+    font-size: clamp(2.15rem, 3.2vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--color-heading);
+  }
+
+  .editorial-panel__title-en {
+    margin: 0.3rem 0 0;
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: 1.35rem;
+    color: var(--color-text-muted);
   }
 
   .editorial-panel__intro {
-    margin: 0.85rem 0 0;
+    margin: 1rem 0 0;
     color: var(--color-text-muted);
-    font-size: var(--fs-sm);
+    font-size: 0.9rem;
+    line-height: 1.72;
   }
 
   .editorial-panel__archive {
-    margin-top: 3.2rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
   }
 
   .editorial-panel__total {
     margin: 0;
     color: var(--color-heading);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: clamp(3.75rem, 6vw, 4.5rem);
-    font-weight: 300;
+    font-family: var(--font-mono);
+    font-size: clamp(3.25rem, 5vw, 4.25rem);
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.08em;
+    letter-spacing: -0.05em;
     line-height: 0.95;
   }
 
   .editorial-panel__label {
-    margin: 0.7rem 0 0;
-    color: var(--color-text-muted);
-    font-size: 0.62rem;
+    margin: 0.6rem 0 0;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    color: var(--color-text-subtle);
   }
 
   .editorial-panel__rule {
     display: block;
-    width: 1.9rem;
+    width: 2rem;
     height: 2px;
-    margin-top: 2.15rem;
-    background: var(--color-brand);
+    margin-top: 2rem;
+    background-color: var(--color-brand);
   }
 
   .editorial-panel__note {
-    max-width: 12.5rem;
-    margin: 1rem 0 0;
+    max-width: 14rem;
+    margin: 0.9rem 0 0;
     color: var(--color-text-muted);
-    font-size: var(--fs-sm);
-    line-height: 1.75;
+    font-size: 0.875rem;
+    line-height: 1.72;
   }
 
   .subject-directory {
     min-width: 0;
-    /* 整体稍往左靠，缩短与左栏间距 */
-    margin-left: clamp(-1.75rem, -2.2vw, -1rem);
-  }
-
-  .subject-category {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    margin-top: 2.1rem;
-    width: 100%;
-  }
-
-  .subject-category:first-of-type {
-    margin-top: 1.35rem;
-  }
-
-  .subject-category[hidden] {
-    display: none;
-  }
-
-  /* 一级：置于标签之上，居中；微软雅黑 */
-  .subject-category__title {
-    margin: 0 0 0.55rem;
-    color: var(--color-heading);
-    font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
-    font-size: 1.8rem;
-    font-weight: var(--fw-semibold);
-    letter-spacing: 0.04em;
-    line-height: 1.35;
-    text-align: center;
-  }
-
-  .subject-category__body {
-    min-width: 0;
-  }
-
-  .subject-subcategory {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    margin-top: 1rem;
-  }
-
-  .subject-subcategory:first-of-type {
-    margin-top: 0;
-  }
-
-  .subject-subcategory[hidden] {
-    display: none;
-  }
-
-  /* 二级：一级之下、标签之上，左对齐；等线 Light + 加粗 */
-  .subject-subcategory__title {
-    margin: 0 0 0.35rem;
-    color: var(--color-heading);
-    font-family: 'Microsoft YaHei', '微软雅黑', sans-serif;
-    font-size: 1.2rem;
-    font-weight: var(--fw-semibold);
-    letter-spacing: 0.02em;
-    line-height: 1.35;
-    text-align: left;
-  }
-
-  .subject-subcategory__body {
-    min-width: 0;
-  }
-
-  .subject-category__empty {
-    margin: 0;
-    padding-block: 0.9rem;
-    border-bottom: 1px solid var(--color-border);
-    color: var(--color-text-muted);
-    font-size: var(--fs-sm);
   }
 
   .subject-directory__heading {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--space-lg);
-    min-height: 1.2rem;
-    color: var(--color-text-muted);
+    gap: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--color-text-subtle);
   }
 
   .subject-directory__heading h2,
   .subject-directory__heading p {
     margin: 0;
-    color: inherit;
     font: inherit;
+    color: inherit;
   }
 
   .subject-search {
@@ -474,11 +398,11 @@ const totalSubjects = allTagStats.length;
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0.8rem;
-    min-height: 3.55rem;
-    margin-top: 0.85rem;
-    border-bottom: 1px solid var(--color-border-strong);
-    color: var(--color-text-muted);
-    transition: border-color 200ms ease;
+    min-height: 3.35rem;
+    margin-top: 0.75rem;
+    border-bottom: 1.5px solid var(--color-border-strong);
+    color: var(--color-text-subtle);
+    transition: border-color var(--transition-fast);
   }
 
   .subject-search:focus-within {
@@ -489,7 +413,7 @@ const totalSubjects = allTagStats.length;
     fill: none;
     stroke: currentColor;
     stroke-linecap: round;
-    stroke-width: 1.4;
+    stroke-width: 1.5;
   }
 
   .subject-search input {
@@ -498,75 +422,121 @@ const totalSubjects = allTagStats.length;
     outline: 0;
     background: transparent;
     color: var(--color-heading);
-    font: inherit;
-    font-size: var(--fs-sm);
-    line-height: 1.5;
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
   }
 
   .subject-search input::placeholder {
-    color: #9792a5;
+    color: var(--color-text-subtle);
+  }
+
+  .subject-search input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
   }
 
   .subject-search__count {
-    color: var(--color-text-muted);
-    font-size: var(--fs-xs);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
+    color: var(--color-text-subtle);
     white-space: nowrap;
+  }
+
+  .subject-category {
+    margin-top: 2.5rem;
+  }
+
+  .subject-category[hidden],
+  .subject-subcategory[hidden],
+  .subject-index li[hidden],
+  .subject-directory__empty[hidden] {
+    display: none;
+  }
+
+  .subject-category__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1.5px solid var(--color-border-strong);
+    margin-bottom: 0.85rem;
+  }
+
+  .subject-category__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--color-heading);
+  }
+
+  .subject-category__count {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--color-brand);
+  }
+
+  .subject-subcategory {
+    margin-top: 1.5rem;
+  }
+
+  .subject-subcategory:first-child {
+    margin-top: 0.5rem;
+  }
+
+  .subject-subcategory__title {
+    margin: 0 0 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    color: var(--color-text-muted);
   }
 
   .subject-index {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(1.75rem, 3.5vw, 2.5rem);
+    column-gap: clamp(1.5rem, 3.2vw, 2.5rem);
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
-  .subject-index li {
-    min-width: 0;
-  }
-
-  .subject-index li[hidden] {
-    display: none;
-  }
-
   .subject-entry {
     position: relative;
     display: grid;
-    grid-template-columns: 2.2rem minmax(0, 1fr) 2rem;
+    grid-template-columns: 2.1rem minmax(0, 1fr) 2rem;
     align-items: center;
-    gap: 0.65rem;
-    min-height: 3.25rem;
-    padding-block: 0.72rem;
+    gap: 0.6rem;
+    min-height: 3.1rem;
+    padding-block: 0.68rem;
     border-bottom: 1px solid var(--color-border);
     color: var(--color-heading);
     text-decoration: none;
-    outline: none;
   }
 
   .subject-entry::after {
     content: '';
     position: absolute;
+    left: 0;
     right: 0;
     bottom: -1px;
-    left: 0;
-    height: 1px;
-    background: var(--color-brand);
+    height: 1.5px;
+    background-color: var(--color-brand);
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 200ms ease;
+    transition: transform 200ms var(--ease-editorial);
   }
 
   .subject-entry__number,
   .subject-entry__count {
-    color: #8b8699;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.02em;
-    line-height: 1.2;
-    transition: color 200ms ease;
+    color: var(--color-text-subtle);
   }
 
   .subject-entry__count {
@@ -576,203 +546,68 @@ const totalSubjects = allTagStats.length;
   .subject-entry__name {
     min-width: 0;
     overflow-wrap: anywhere;
+    font-size: 0.9375rem;
+    font-weight: 500;
     color: var(--color-heading);
-    font-size: 0.96rem;
-    font-weight: var(--fw-medium);
-    line-height: 1.45;
-    transition: color 200ms ease, transform 200ms ease;
+    transition: color var(--transition-fast), transform var(--transition-fast);
   }
 
-  .subject-entry:hover::after,
-  .subject-entry:focus-visible::after {
+  .subject-entry:hover::after {
     transform: scaleX(1);
   }
 
-  .subject-entry:hover .subject-entry__name,
-  .subject-entry:focus-visible .subject-entry__name {
-    color: var(--color-brand-strong);
+  .subject-entry:hover .subject-entry__name {
+    color: var(--color-brand);
     transform: translateX(3px);
   }
 
-  .subject-entry:hover .subject-entry__count,
-  .subject-entry:focus-visible .subject-entry__count {
-    color: var(--color-text);
+  .subject-entry:hover .subject-entry__count {
+    color: var(--color-heading);
   }
 
-  .subject-entry:focus-visible {
-    box-shadow: 0 0 0 2px var(--color-brand-soft);
-  }
-
-  .subject-directory__empty {
+  .subject-directory__empty,
+  .empty-state {
     margin: 0;
-    padding-block: 3.5rem;
+    padding-block: 3rem;
     border-bottom: 1px solid var(--color-border);
     color: var(--color-text-muted);
-    font-size: var(--fs-sm);
+    font-size: 0.9rem;
     text-align: center;
-  }
-
-  .subject-directory__empty[hidden] {
-    display: none;
   }
 
   .subject-directory__foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-lg);
-    margin-top: 2rem;
-    padding-top: 0.8rem;
+    gap: 1rem;
+    margin-top: 2.5rem;
+    padding-top: 0.9rem;
     border-top: 1px solid var(--color-border);
-    color: #9a95a7;
-    font-size: 0.62rem;
-  }
-
-  .empty-state {
-    margin: 0;
-    padding-block: 3rem;
-    color: var(--color-text-muted);
-    border-bottom: 1px solid var(--color-border);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--color-text-subtle);
   }
 
   @media (max-width: 960px) {
     .subject-layout {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 2.6rem;
-      padding-top: 2.1rem;
+      grid-template-columns: 1fr;
+      gap: 2.25rem;
     }
 
     .editorial-panel {
       position: static;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      column-gap: 2rem;
-      align-items: end;
-    }
-
-    .editorial-panel__section,
-    .editorial-panel h1,
-    .editorial-panel__intro,
-    .editorial-panel__rule,
-    .editorial-panel__note {
-      grid-column: 1;
-    }
-
-    .editorial-panel__archive {
-      grid-column: 2;
-      grid-row: 1 / span 5;
-      align-self: center;
-      margin: 0;
-      text-align: right;
-    }
-
-    .editorial-panel__note {
-      max-width: 22rem;
-    }
-
-    .subject-category__title {
-      margin-bottom: 0.4rem;
-    }
-
-    .subject-subcategory__title {
-      margin-bottom: 0.25rem;
     }
   }
 
-  @media (max-width: 620px) {
-    .subject-page {
-      padding-top: 1rem;
-    }
-
-    .subject-masthead {
-      align-items: flex-start;
-      font-size: 0.58rem;
-      letter-spacing: 0.12em;
-    }
-
-    .subject-layout {
-      gap: 2rem;
-      padding-top: 1.7rem;
-    }
-
-    .subject-directory {
-      margin-left: 0;
-    }
-
-    .editorial-panel {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .editorial-panel__archive {
-      grid-column: 1;
-      grid-row: auto;
-      margin-top: 1.8rem;
-      text-align: left;
-    }
-
-    .editorial-panel__total {
-      font-size: 3.2rem;
-    }
-
-    .editorial-panel__rule {
-      margin-top: 1.6rem;
-    }
-
-    .editorial-panel__note {
-      margin-top: 0.85rem;
-    }
-
-    .subject-directory__heading p {
-      display: none;
-    }
-
-    .subject-search {
-      min-height: 3.4rem;
-    }
-
-    .subject-category {
-      margin-top: 1.7rem;
-    }
-
-    .subject-category__title {
-      font-size: 1.3rem;
-    }
-
-    .subject-subcategory {
-      margin-top: 0.95rem;
-    }
-
-    .subject-subcategory__title {
-      font-size: 0.95rem;
-    }
-
+  @media (max-width: 640px) {
     .subject-index {
-      grid-template-columns: minmax(0, 1fr);
+      grid-template-columns: 1fr;
     }
 
-    .subject-entry {
-      grid-template-columns: 2rem minmax(0, 1fr) 1.8rem;
-    }
-
+    .subject-directory__heading p,
     .subject-directory__foot {
-      align-items: flex-start;
-      font-size: 0.56rem;
-      letter-spacing: 0.09em;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .subject-search,
-    .subject-entry::after,
-    .subject-entry__number,
-    .subject-entry__name,
-    .subject-entry__count {
-      transition-duration: 0.01ms;
-    }
-
-    .subject-entry:hover .subject-entry__name,
-    .subject-entry:focus-visible .subject-entry__name {
-      transform: none;
+      display: none;
     }
   }
 </style>

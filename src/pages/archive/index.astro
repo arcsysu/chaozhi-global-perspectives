@@ -1,19 +1,6 @@
 ---
 /**
- * 时间树页 (/archive/) — Editorial Timeline
- *
- * 现代杂志式纵向时间归档：
- * - 左侧大字号年份 + 文章总数
- * - 中间极细纵向时间轴（连续竖线 + 年份节点）
- * - 右侧开放式三栏月份索引（月份数字 + 英文缩写 + 文章数）
- *
- * 数据来源：getArchiveTree()（按 publishedAt 聚合年→月→文章数）。
- * 年份倒序、月份倒序。仅显示有文章的月份。
- * 年份链接 → /archive/<year>/，月份链接 → /archive/<year>/<month>/。
- * DEV 环境含 Demo 文章（用 sourceTime 模拟 publishedAt），PROD 自动隔离。
- *
- * 设计语言与 topics/index.astro 杂志式主题索引统一：
- * 浅紫白背景、深灰紫文字、克制的品牌紫强调、精确对齐、细分隔线。
+ * 时间归档页 (/archive/) — Scientific Editorial Chronological Archive
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Container from '@/components/Container.astro';
@@ -23,14 +10,12 @@ import { withBase } from '@/utils/site';
 
 const archiveTree = await getArchiveTree();
 
-/** 月份编号 → 英文缩写 */
 const monthAbbr: Record<string, string> = {
   '01': 'JAN', '02': 'FEB', '03': 'MAR', '04': 'APR',
   '05': 'MAY', '06': 'JUN', '07': 'JUL', '08': 'AUG',
   '09': 'SEP', '10': 'OCT', '11': 'NOV', '12': 'DEC',
 };
 
-/** 年份范围（底部辅助信息） */
 const years = archiveTree.map((n) => n.year);
 const yearRange =
   years.length === 0
@@ -41,26 +26,25 @@ const yearRange =
 ---
 
 <BaseLayout
-  title="时间树"
-  description="沿着时间的脉络，回顾科学与计算的前沿进展。"
+  title="时间归档"
+  description="沿着时间轴索引全球高性能计算、人工智能与科学探索的前沿观察记录。"
 >
   <Container>
     <div class="timeline-page">
-      {/* ── 顶部栏目介绍 ── */}
       <div class="timeline-masthead" aria-hidden="true">
         <span>CHAOZHI / CHRONOLOGICAL ARCHIVE</span>
-        <span>HPC · AI · SCIENCE</span>
+        <span>COMPUTING · AI · SCIENCE</span>
       </div>
 
       <header class="timeline-intro">
         <p class="timeline-intro__section">ARCHIVE / 01</p>
-        <h1 class="timeline-intro__title">时间树</h1>
-        <p class="timeline-intro__desc">沿着时间的脉络，回顾科学与计算的前沿进展。</p>
+        <h1 class="timeline-intro__title">时间归档</h1>
+        <p class="timeline-intro__en">Chronological Index</p>
+        <p class="timeline-intro__desc">沿着时间的脉络，按年与月回溯计算与科学前沿的关键节点。</p>
       </header>
 
       <span class="timeline-intro__rule" aria-hidden="true"></span>
 
-      {/* ── 主体：纵向年份时间轴 ── */}
       <section class="timeline-body" aria-label="时间归档">
         {
           archiveTree.length === 0 ? (
@@ -69,7 +53,6 @@ const yearRange =
             <ol class="timeline" role="list">
               {archiveTree.map((yearNode, yearIndex) => (
                 <li class="timeline-year" data-year-index={yearIndex}>
-                  {/* 左侧：年份区域 */}
                   <div class="timeline-year__head">
                     <a
                       href={withBase(`/archive/${yearNode.year}/`)}
@@ -77,14 +60,12 @@ const yearRange =
                     >
                       <span class="timeline-year__label">YEAR / {String(yearIndex + 1).padStart(2, '0')}</span>
                       <span class="timeline-year__number" aria-label={`${yearNode.year} 年`}>{yearNode.year}</span>
-                      <span class="timeline-year__count">{yearNode.count} 篇文章</span>
+                      <span class="timeline-year__count">{yearNode.count} 篇观察</span>
                     </a>
                   </div>
 
-                  {/* 中间：时间轴节点 */}
                   <span class="timeline-axis__node" aria-hidden="true" />
 
-                  {/* 右侧：月份索引网格 */}
                   <ol class="timeline-months" role="list">
                     {yearNode.months.map((monthNode) => (
                       <li class="timeline-month">
@@ -107,7 +88,6 @@ const yearRange =
         }
       </section>
 
-      {/* ── 底部辅助信息 ── */}
       {
         archiveTree.length > 0 && (
           <div class="timeline-foot" aria-hidden="true">
@@ -121,71 +101,70 @@ const yearRange =
 </BaseLayout>
 
 <style>
-  /* ═══════════════════════════════════════════════
-   * 页面骨架
-   * ═══════════════════════════════════════════════ */
   .timeline-page {
-    padding-block: 1.35rem var(--space-3xl);
+    padding-block: 1.5rem var(--space-3xl);
   }
 
-  /* ── 顶部 masthead（与 topics 页统一） ── */
   .timeline-masthead {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-lg);
-    padding-bottom: 0.9rem;
+    gap: 1rem;
+    padding-bottom: 0.85rem;
     border-bottom: 1px solid var(--color-border);
-    color: #918ca3;
-    font-size: 0.65rem;
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.17em;
-    line-height: 1.4;
+    color: var(--color-text-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.14em;
   }
 
-  /* ── 栏目介绍区 ── */
   .timeline-intro {
-    padding-top: 2.4rem;
+    padding-top: 2.25rem;
   }
 
   .timeline-intro__section {
-    margin: 0 0 1.25rem;
+    margin: 0 0 0.85rem;
     color: var(--color-brand);
-    font-size: 0.68rem;
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.13em;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
   }
 
   .timeline-intro__title {
     margin: 0;
-    font-size: clamp(2.5rem, 4vw, 2.75rem);
-    font-weight: var(--fw-semibold);
-    letter-spacing: -0.055em;
-    line-height: 1.12;
+    font-family: var(--font-serif);
+    font-size: clamp(2.15rem, 3.5vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.15;
     color: var(--color-heading);
+  }
+
+  .timeline-intro__en {
+    margin: 0.3rem 0 0;
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: 1.35rem;
+    color: var(--color-text-muted);
   }
 
   .timeline-intro__desc {
     margin: 0.85rem 0 0;
     color: var(--color-text-muted);
-    font-size: var(--fs-sm);
-    line-height: 1.75;
+    font-size: 0.9375rem;
+    line-height: 1.72;
   }
 
   .timeline-intro__rule {
     display: block;
-    width: 1.9rem;
+    width: 2rem;
     height: 2px;
-    margin-top: 1.7rem;
-    background: var(--color-brand);
+    margin-top: 1.65rem;
+    background-color: var(--color-brand);
   }
 
-  /* ═══════════════════════════════════════════════
-   * 主体：纵向年份时间轴
-   * 桌面三栏：[年份 25%-28%] [时间轴 1px] [月份网格 剩余]
-   * ═══════════════════════════════════════════════ */
   .timeline-body {
-    margin-top: 2.7rem;
+    margin-top: 2.75rem;
   }
 
   .timeline {
@@ -194,130 +173,97 @@ const yearRange =
     padding: 0;
   }
 
-  /* 单个年份区段：三栏 grid */
   .timeline-year {
     display: grid;
-    grid-template-columns:
-      minmax(9rem, 0.26fr)   /* 左：年份区域 */
-      1.5rem                  /* 中：时间轴通道 */
-      minmax(0, 1fr);         /* 右：月份网格 */
+    grid-template-columns: minmax(9.5rem, 0.25fr) 1.5rem minmax(0, 1fr);
     column-gap: clamp(1.5rem, 3vw, 2.5rem);
     align-items: start;
     position: relative;
   }
 
-  /* 年份区段之间的纵向间距 */
   .timeline-year + .timeline-year {
-    margin-top: 3.5rem;
-  }
-
-  /* ── 左侧：年份区域 ── */
-  .timeline-year__head {
-    padding-top: 0.1rem;
+    margin-top: 3.25rem;
   }
 
   .timeline-year__link {
     display: block;
     text-decoration: none;
     color: inherit;
-    outline: none;
   }
 
   .timeline-year__label {
     display: block;
-    margin-bottom: 0.5rem;
-    color: var(--color-text-muted);
-    font-size: 0.62rem;
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.13em;
-    line-height: 1.2;
+    margin-bottom: 0.45rem;
+    color: var(--color-text-subtle);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.12em;
   }
 
   .timeline-year__number {
     display: block;
     color: var(--color-heading);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: clamp(3rem, 4.5vw, 3.75rem);
-    font-weight: 300;
+    font-family: var(--font-mono);
+    font-size: clamp(2.85rem, 4.5vw, 3.65rem);
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
-    letter-spacing: -0.06em;
+    letter-spacing: -0.05em;
     line-height: 1;
-    transition: color 200ms ease;
+    transition: color var(--transition-fast);
   }
 
   .timeline-year__count {
     display: block;
-    margin-top: 0.7rem;
+    margin-top: 0.65rem;
     color: var(--color-text-muted);
-    font-size: var(--fs-xs);
-    letter-spacing: 0.02em;
+    font-size: 0.8125rem;
   }
 
-  /* ── 中间：时间轴（连续竖线 + 节点） ──
-   * 轴元素占满整个 grid 行高（align-self: stretch），中央一条 1px 竖线。
-   * 节点用 ::after 圆点定位在竖线上方，与年份大数字中心对齐。
-   * 相邻年份区段的竖线自动衔接（上区段底边 = 下区段顶边）。
-   * 首年份的竖线从节点位置开始（用上半段遮罩避免向上超出）。
-   */
   .timeline-axis__node {
     grid-column: 2;
     position: relative;
     width: 1px;
     justify-self: center;
     align-self: stretch;
-    background-color: var(--color-border-strong);
-    transition: background-color 200ms ease;
+    background-color: var(--color-border);
   }
 
-  /* 首年份：上半段（节点以上）用页面背景色遮盖，竖线从节点开始 */
   .timeline-year[data-year-index='0'] .timeline-axis__node::before {
     content: '';
     position: absolute;
     top: 0;
     left: 0;
     width: 100%;
-    height: 1.6rem;
+    height: 1.55rem;
     background-color: var(--color-bg);
   }
 
-  /* 圆形节点：定位在竖线上方，与年份大数字中心对齐 */
   .timeline-axis__node::after {
     content: '';
     position: absolute;
     left: 50%;
-    top: 1.6rem;
+    top: 1.55rem;
     width: 9px;
     height: 9px;
-    border-radius: 50%;
-    background: var(--color-border-strong);
+    background-color: var(--color-border-strong);
     border: 2px solid var(--color-bg);
-    box-shadow: 0 0 0 1px var(--color-border-strong);
     transform: translateX(-50%);
-    transition: background 200ms ease, box-shadow 200ms ease;
     z-index: 1;
   }
 
-  /* 最新年份（第一个）节点突出：品牌紫 */
   .timeline-year[data-year-index='0'] .timeline-axis__node::after {
     width: 11px;
     height: 11px;
-    background: var(--color-brand);
-    box-shadow: 0 0 0 1px var(--color-brand-border);
+    background-color: var(--color-brand);
   }
 
-  /* ── 右侧：月份索引网格 ── */
   .timeline-months {
     list-style: none;
     margin: 0;
     padding: 0;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: clamp(1.25rem, 2.5vw, 2rem);
-    row-gap: 0;
-  }
-
-  .timeline-month {
-    min-width: 0;
+    column-gap: clamp(1.25rem, 2.5vw, 2.25rem);
   }
 
   .timeline-month__link {
@@ -326,124 +272,84 @@ const yearRange =
     grid-template-columns: auto auto 1fr auto;
     align-items: baseline;
     gap: 0.35rem;
-    padding-block: 0.85rem 0.95rem;
+    padding-block: 0.9rem 1rem;
     border-bottom: 1px solid var(--color-border);
     text-decoration: none;
     color: inherit;
-    outline: none;
-    min-height: 3.2rem;
+    min-height: 3.25rem;
   }
 
-  /* 悬停时底部下划线从左向右延伸 */
   .timeline-month__link::after {
     content: '';
     position: absolute;
+    left: 0;
     right: 0;
     bottom: -1px;
-    left: 0;
-    height: 1px;
-    background: var(--color-brand);
+    height: 1.5px;
+    background-color: var(--color-brand);
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 200ms ease;
+    transition: transform 200ms var(--ease-editorial);
   }
 
   .timeline-month__number {
     color: var(--color-heading);
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: clamp(1.625rem, 2.5vw, 2rem);
-    font-weight: 300;
+    font-family: var(--font-mono);
+    font-size: clamp(1.55rem, 2.3vw, 1.95rem);
+    font-weight: 400;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.03em;
     line-height: 1;
-    transition: color 200ms ease;
+    transition: color var(--transition-fast);
   }
 
   .timeline-month__unit {
     color: var(--color-text-muted);
-    font-size: 0.7rem;
-    align-self: end;
-    padding-bottom: 0.15rem;
+    font-size: 0.72rem;
   }
 
   .timeline-month__abbr {
-    color: #9a95a7;
+    font-family: var(--font-mono);
+    color: var(--color-text-subtle);
     font-size: 0.68rem;
-    font-weight: var(--fw-medium);
     letter-spacing: 0.1em;
-    align-self: end;
-    padding-bottom: 0.15rem;
   }
 
   .timeline-month__count {
-    color: #8b8699;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    font-size: 0.68rem;
+    font-family: var(--font-mono);
+    color: var(--color-text-subtle);
+    font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
     text-align: right;
-    align-self: end;
-    padding-bottom: 0.15rem;
-    transition: color 200ms ease;
   }
 
-  /* ── 悬停 / 聚焦交互 ── */
-  /* 年份：文字变品牌紫，节点加深 */
   .timeline-year__link:hover .timeline-year__number,
-  .timeline-year__link:focus-visible .timeline-year__number {
-    color: var(--color-brand-strong);
+  .timeline-month__link:hover .timeline-month__number {
+    color: var(--color-brand);
   }
 
-  .timeline-year__link:focus-visible {
-    box-shadow: 0 0 0 2px var(--color-brand-soft);
-    border-radius: 2px;
-  }
-
-  .timeline-year__link:hover ~ .timeline-axis__node,
-  .timeline-year:hover .timeline-axis__node,
-  .timeline-year:focus-within .timeline-axis__node {
-    background: var(--color-brand-border);
-  }
-
-  /* 月份：数字变品牌紫，下划线延伸，文章数加深 */
-  .timeline-month__link:hover::after,
-  .timeline-month__link:focus-visible::after {
+  .timeline-month__link:hover::after {
     transform: scaleX(1);
   }
 
-  .timeline-month__link:hover .timeline-month__number,
-  .timeline-month__link:focus-visible .timeline-month__number {
-    color: var(--color-brand-strong);
+  .timeline-month__link:hover .timeline-month__count {
+    color: var(--color-heading);
   }
 
-  .timeline-month__link:hover .timeline-month__count,
-  .timeline-month__link:focus-visible .timeline-month__count {
-    color: var(--color-text);
-  }
-
-  .timeline-month__link:focus-visible {
-    box-shadow: 0 0 0 2px var(--color-brand-soft);
-  }
-
-  /* ═══════════════════════════════════════════════
-   * 底部辅助信息
-   * ═══════════════════════════════════════════════ */
   .timeline-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-lg);
-    margin-top: 2.5rem;
-    padding-top: 0.8rem;
+    gap: 1rem;
+    margin-top: 2.75rem;
+    padding-top: 0.9rem;
     border-top: 1px solid var(--color-border);
-    color: #9a95a7;
-    font-size: 0.62rem;
-    font-weight: var(--fw-medium);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
     letter-spacing: 0.1em;
+    color: var(--color-text-subtle);
   }
 
-  /* ═══════════════════════════════════════════════
-   * 空状态
-   * ═══════════════════════════════════════════════ */
   .empty-state {
     margin: 0;
     padding-block: 3rem;
@@ -451,81 +357,18 @@ const yearRange =
     border-bottom: 1px solid var(--color-border);
   }
 
-  /* ═══════════════════════════════════════════════
-   * 响应式：平板（≤960px）
-   * 年份区域缩窄，月份网格改两栏
-   * ═══════════════════════════════════════════════ */
   @media (max-width: 960px) {
-    .timeline-year {
-      grid-template-columns:
-        minmax(6.5rem, 0.22fr)
-        1.5rem
-        minmax(0, 1fr);
-      column-gap: 1.25rem;
-    }
-
     .timeline-months {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: 1.5rem;
-    }
-
-    .timeline-intro {
-      padding-top: 1.8rem;
-    }
-
-    .timeline-body {
-      margin-top: 2rem;
-    }
-
-    .timeline-year + .timeline-year {
-      margin-top: 3rem;
-    }
-
-    .timeline-year__number {
-      font-size: clamp(2.5rem, 5vw, 3rem);
     }
   }
 
-  /* ═══════════════════════════════════════════════
-   * 响应式：手机（≤620px）
-   * 紧凑纵向时间轴，时间轴在左侧，月份两栏
-   * ═══════════════════════════════════════════════ */
-  @media (max-width: 620px) {
-    .timeline-page {
-      padding-top: 1rem;
-    }
-
-    .timeline-masthead {
-      align-items: flex-start;
-      font-size: 0.58rem;
-      letter-spacing: 0.12em;
-    }
-
-    .timeline-intro {
-      padding-top: 1.7rem;
-    }
-
-    .timeline-intro__title {
-      font-size: clamp(2rem, 6vw, 2.4rem);
-    }
-
-    .timeline-intro__rule {
-      margin-top: 1.4rem;
-    }
-
-    .timeline-body {
-      margin-top: 1.8rem;
-    }
-
-    /* 手机：年份在上、月份在下；时间轴通道缩窄 */
+  @media (max-width: 640px) {
     .timeline-year {
-      grid-template-columns:
-        2rem    /* 时间轴通道（移到最左） */
-        minmax(0, 1fr);  /* 内容区 */
-      column-gap: 0.9rem;
+      grid-template-columns: 1.5rem minmax(0, 1fr);
+      column-gap: 0.85rem;
     }
 
-    /* 年份区段 + 月份区段合并到右侧内容列 */
     .timeline-year__head {
       grid-column: 2;
     }
@@ -537,67 +380,16 @@ const yearRange =
 
     .timeline-months {
       grid-column: 2;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      margin-top: 0.75rem;
       column-gap: 1rem;
-      margin-top: 0.6rem;
     }
 
-    /* 手机端节点位置上移，与紧凑年份对齐 */
     .timeline-axis__node::after {
-      top: 0.8rem;
+      top: 0.75rem;
     }
 
-    /* 手机端首年份遮罩高度同步调整 */
     .timeline-year[data-year-index='0'] .timeline-axis__node::before {
-      height: 0.8rem;
-    }
-
-    .timeline-year__number {
-      font-size: clamp(2.25rem, 6vw, 2.75rem);
-    }
-
-    .timeline-year + .timeline-year {
-      margin-top: 2.5rem;
-    }
-
-    .timeline-foot {
-      align-items: flex-start;
-      font-size: 0.56rem;
-      letter-spacing: 0.09em;
-    }
-
-    .timeline-month__number {
-      font-size: 1.5rem;
-    }
-  }
-
-  /* 极窄屏：月份单栏，保证触控区域 */
-  @media (max-width: 380px) {
-    .timeline-months {
-      grid-template-columns: minmax(0, 1fr);
-    }
-
-    .timeline-month__link {
-      min-height: 2.8rem;
-    }
-  }
-
-  /* ═══════════════════════════════════════════════
-   * prefers-reduced-motion：禁用过渡动画
-   * 覆盖所有带过渡的元素（含链接本身，防止全局 a 过渡残留）
-   * ═══════════════════════════════════════════════ */
-  @media (prefers-reduced-motion: reduce) {
-    .timeline-year__link,
-    .timeline-year__number,
-    .timeline-axis__node,
-    .timeline-axis__node::after,
-    .timeline-month__link,
-    .timeline-month__link::after,
-    .timeline-month__number,
-    .timeline-month__count {
-      transition-duration: 0.01ms !important;
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
+      height: 0.75rem;
     }
   }
 </style>

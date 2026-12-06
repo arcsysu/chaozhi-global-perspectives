@@ -1,0 +1,72 @@
+---
+/**
+ * 领域频道页 (/sections/[slug]/) — 高性能计算 / 人工智能 / 科学探索
+ *
+ * 基于现有文章四类标签与真实内容静态生成，为刊头导航提供真实、充实的阅读频道。
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Container from '@/components/Container.astro';
+import ArticleList from '@/components/ArticleList.astro';
+import Pagination from '@/components/Pagination.astro';
+import '@/styles/page.css';
+import { getMergedThumbnailedArticles } from '@/utils/articles';
+import { EDITORIAL_SECTIONS, type SectionDefinition } from '@/utils/editorial';
+import { paginate } from '@/utils/pagination';
+import { withBase } from '@/utils/site';
+
+export async function getStaticPaths() {
+  return EDITORIAL_SECTIONS.map((section) => ({
+    params: { slug: section.slug },
+    props: { section },
+  }));
+}
+
+interface Props {
+  section: SectionDefinition;
+}
+
+const { section } = Astro.props;
+const allArticles = await getMergedThumbnailedArticles();
+const filtered = allArticles.filter(section.match);
+const page1 = paginate(filtered, 1);
+---
+
+<BaseLayout title={section.name} description={section.description}>
+  <Container>
+    <section class="page-header">
+      <div class="page-header__eyebrow" aria-hidden="true">
+        <span>CHAOZHI / {section.code}</span>
+        <span>{section.kicker}</span>
+      </div>
+
+      <nav class="breadcrumb" aria-label="面包屑">
+        <a href={withBase('/')}>首页</a>
+        <span aria-hidden="true">/</span>
+        <span class="breadcrumb__current">{section.name}</span>
+      </nav>
+
+      <p class="page-header__kicker">{section.code} · {section.kicker}</p>
+      <h1 class="page-header__title">
+        {section.name}
+        <span class="page-header__title-en">{section.nameEn}</span>
+      </h1>
+      <p class="page-header__subtitle">{section.description}</p>
+      <p class="page-header__meta">共收录 {filtered.length} 篇前沿观察 · 按发布时间倒序</p>
+    </section>
+
+    <section class="stack" id="latest-articles" aria-label={`${section.name}文章列表`}>
+      <ArticleList
+        articles={page1.items}
+        showTags={true}
+        emptyText={`「${section.name}」频道暂无文章`}
+      />
+      <Pagination
+        basePath={`/sections/${section.slug}/`}
+        current={page1.page}
+        pages={page1.pages}
+        total={page1.total}
+        anchor="#latest-articles"
+      />
+    </section>
+  </Container>
+</BaseLayout>

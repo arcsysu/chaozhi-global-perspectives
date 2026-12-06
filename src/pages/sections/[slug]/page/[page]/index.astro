@@ -1,0 +1,82 @@
+---
+/**
+ * 领域频道分页页 (/sections/[slug]/page/[page]/)
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Container from '@/components/Container.astro';
+import ArticleList from '@/components/ArticleList.astro';
+import Pagination from '@/components/Pagination.astro';
+import '@/styles/page.css';
+import { getMergedThumbnailedArticles } from '@/utils/articles';
+import { EDITORIAL_SECTIONS, type SectionDefinition } from '@/utils/editorial';
+import { paginate, getExtraPageNumbers } from '@/utils/pagination';
+import { withBase } from '@/utils/site';
+
+export async function getStaticPaths() {
+  const allArticles = await getMergedThumbnailedArticles();
+  const paths: Array<{
+    params: { slug: string; page: string };
+    props: { section: SectionDefinition; page: number };
+  }> = [];
+
+  for (const section of EDITORIAL_SECTIONS) {
+    const filtered = allArticles.filter(section.match);
+    const pages = getExtraPageNumbers(filtered.length);
+    for (const page of pages) {
+      paths.push({
+        params: { slug: section.slug, page: String(page) },
+        props: { section, page },
+      });
+    }
+  }
+  return paths;
+}
+
+interface Props {
+  section: SectionDefinition;
+  page: number;
+}
+
+const { section, page } = Astro.props;
+const allArticles = await getMergedThumbnailedArticles();
+const filtered = allArticles.filter(section.match);
+const result = paginate(filtered, page);
+---
+
+<BaseLayout title={`${section.name} · 第 ${page} 页`} description={section.description}>
+  <Container>
+    <section class="page-header">
+      <div class="page-header__eyebrow" aria-hidden="true">
+        <span>CHAOZHI / {section.code}</span>
+        <span>PAGE {String(page).padStart(2, '0')} / {String(result.pages).padStart(2, '0')}</span>
+      </div>
+
+      <nav class="breadcrumb" aria-label="面包屑">
+        <a href={withBase('/')}>首页</a>
+        <span aria-hidden="true">/</span>
+        <a href={withBase(`/sections/${section.slug}/`)}>{section.name}</a>
+        <span aria-hidden="true">/</span>
+        <span class="breadcrumb__current">第 {page} 页</span>
+      </nav>
+
+      <h1 class="page-header__title">
+        {section.name}
+        <span class="page-header__title-en">{section.nameEn}</span>
+      </h1>
+      <p class="page-header__meta">
+        第 {page} / {result.pages} 页，共 {result.total} 篇前沿观察
+      </p>
+    </section>
+
+    <section class="stack" id="latest-articles" aria-label={`${section.name}文章列表`}>
+      <ArticleList articles={result.items} showTags={true} emptyText="该页暂无文章" />
+      <Pagination
+        basePath={`/sections/${section.slug}/`}
+        current={result.page}
+        pages={result.pages}
+        total={result.total}
+        anchor="#latest-articles"
+      />
+    </section>
+  </Container>
+</BaseLayout>

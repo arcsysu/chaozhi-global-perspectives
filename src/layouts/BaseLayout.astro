@@ -1,14 +1,10 @@
 ---
 /**
- * 公共页面布局 Layout
+ * 公共页面布局 Layout — Scientific Editorial
  *
- * 整合全局样式（reset + global）、Header、页面主内容区、Footer。
- * 提供页面级元信息：title、description、canonical 等。
- *
- * 用法：
- * <Layout title="首页">
- *   <页面内容 />
- * </Layout>
+ * 整合全局字体（Noto Serif SC / Instrument Serif / Inter / IBM Plex Mono）、
+ * 全局设计令牌、杂志刊头 Header、主内容区、出版物页脚 Footer、
+ * Astro ClientRouter 及 Umami 访问统计。
  */
 import { ClientRouter } from 'astro:transitions';
 import '../styles/reset.css';
@@ -22,21 +18,30 @@ interface Props {
   description?: string;
   /** 是否在 title 后追加站点名（默认 true） */
   appendSiteName?: boolean;
+  /** Open Graph 类型（默认 website，文章页可传 article） */
+  ogType?: 'website' | 'article';
+  /** Open Graph 分享图路径（可选） */
+  ogImage?: string | null;
 }
 
 const {
   title,
   description = site.description,
   appendSiteName = true,
+  ogType = 'website',
+  ogImage = null,
 } = Astro.props;
 
 const pageTitle = title
   ? appendSiteName
-    ? `${title} · ${site.name}`
+    ? `${title} — ${site.name}`
     : title
-  : `${site.name} — ${site.slogan}`;
+  : `${site.name} · ${site.nameEn}`;
 
 const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
+const resolvedOgImage = ogImage
+  ? new URL(ogImage, Astro.site ?? Astro.url).href
+  : null;
 ---
 
 <!doctype html>
@@ -44,28 +49,39 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="generator" content={Astro.generator} />
 
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
 
-    <!-- 主题色：延续品牌紫，移动端浏览器地址栏配色 -->
-    <meta name="theme-color" content="#6d4aff" />
+    <!-- 主题色：暖白纸张底色 -->
+    <meta name="theme-color" content="#F7F6F2" />
 
     <link rel="canonical" href={canonical.href} />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
     <link rel="apple-touch-icon" href={withBase('/favicon.svg')} />
 
-    <!-- Open Graph 基础（静态，后续文章页可覆盖） -->
-    <meta property="og:site_name" content={site.name} />
+    <!-- 现代科学出版物字体体系：按需子集加载（Noto Serif SC 仅加载页面实际字形） -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@600;700;900&display=swap"
+    />
+
+    <!-- Open Graph / 社交分享元数据（独立品牌标识） -->
+    <meta property="og:site_name" content={`${site.name} · ${site.nameEn}`} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:url" content={canonical.href} />
     <meta property="og:locale" content="zh_CN" />
+    {resolvedOgImage && <meta property="og:image" content={resolvedOgImage} />}
+    <meta name="twitter:card" content={resolvedOgImage ? 'summary_large_image' : 'summary'} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    {resolvedOgImage && <meta name="twitter:image" content={resolvedOgImage} />}
 
-    {/* 客户端路由：启用 Astro View Transitions，实现站内导航不整页重载。
-     * 配合 Header 的 transition:persist 持久化 Header DOM，
-     * 使 Logo 图片在页面切换时不被销毁重建，消除"消失再出现"闪烁。 */}
+    {/* Astro View Transitions 客户端路由 */}
     <ClientRouter />
 
     <!-- Umami analytics -->
@@ -88,26 +104,25 @@ const canonical = new URL(Astro.url.pathname, Astro.site ?? Astro.url);
 </html>
 
 <style>
-  /* 跳转链接：无障碍，默认隐藏，聚焦时显现 */
   .skip-link {
     position: absolute;
     left: 50%;
-    top: -3rem;
+    top: -3.5rem;
     transform: translateX(-50%);
     z-index: var(--z-overlay);
-    padding: var(--space-sm) var(--space-md);
-    background-color: var(--color-brand);
+    padding: 0.5rem 1rem;
+    background-color: var(--color-heading);
     color: var(--color-text-invert);
-    border-radius: var(--radius-md);
     font-size: var(--fs-sm);
+    text-decoration: none;
     transition: top var(--transition-fast);
   }
 
   .skip-link:focus {
-    top: var(--space-sm);
+    top: 0.75rem;
   }
 
   .main {
-    min-height: calc(100vh - var(--height-header) - 12rem);
+    min-height: calc(100vh - 20rem);
   }
 </style>

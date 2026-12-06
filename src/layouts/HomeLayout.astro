@@ -1,27 +1,29 @@
 ---
 /**
- * HomeLayout.astro — 首页布局（含 Hero + 粒子背景 + 最新文章列表）
+ * HomeLayout.astro — Scientific Editorial 科学编辑式首页布局
  *
- * 被 index.astro（第一页）和 /page/[page]/index.astro（第 2 页起）共用，
- * 确保直接访问 /page/2/ 时也渲染完整首页结构（Hero + 粒子 + Header + Footer）。
- *
- * 客户端分页：
- * - 点击分页链接时，JS 拦截默认跳转，fetch 目标页面 HTML，
- *   提取 #home-article-list 内容进行局部替换。
- * - 使用 History API 更新 URL（/page/2/），不整页刷新。
- * - popstate 时检查 DOM 页码与 URL 页码是否一致，不一致才 fetch+swap。
- * - bfcache 恢复时 DOM 已正确，无需 swap。
- * - 无 JS 后备：分页链接是真正的 <a href>，直接访问 /page/N/ 渲染完整首页。
+ * 被 / (第 1 页) 与 /page/[page]/ (第 2 页起) 共用。
+ * 五大出版物叙事层次：
+ * 1. Masthead（由 BaseLayout 渲染）
+ * 2. Cover Story + Editors' Picks（67% / 33% 非对称双栏首屏视觉中心）
+ * 3. Latest Perspectives（#latest-articles：1 篇横向头条 + 3 列编辑式网格 + 无刷新客户端分页）
+ * 4. In Focus（深墨绿 #182524 视觉反差深度专题，基于真实文章合集）
+ * 5. Frontline Archive（紧凑纯文字前沿档案索引）
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
-import ArticleList from '@/components/ArticleList.astro';
 import Pagination from '@/components/Pagination.astro';
-import ParticleBackground from '@/components/ParticleBackground.astro';
-import ScienceMap from '@/components/ScienceMap.astro';
+import EditorialCoverFallback from '@/components/EditorialCoverFallback.astro';
 import '@/styles/page.css';
 import { withBase } from '@/utils/site';
-import { getMergedThumbnailedArticles } from '@/utils/articles';
+import { getMergedThumbnailedArticles, type MergedArticleMeta } from '@/utils/articles';
 import { paginate } from '@/utils/pagination';
+import {
+  formatMonoDate,
+  getArticleRubric,
+  getArticleSecondaryMeta,
+  selectHeroEditorial,
+  selectInFocus,
+} from '@/utils/editorial';
 
 interface Props {
   page?: number;
@@ -29,73 +31,295 @@ interface Props {
 
 const { page = 1 } = Astro.props;
 const allArticles = await getMergedThumbnailedArticles();
-const result = paginate(allArticles, page);
+const { coverStory, editorsPicks, coverCaption } = selectHeroEditorial(allArticles);
 
-const pageTitle = page === 1 ? '首页' : `最新文章 · 第 ${page} 页`;
-const appendSiteName = page === 1 ? false : true;
+// 最新观察流：排除已置于首屏封面故事的同篇条目，避免首屏与下方网格紧邻重复
+const streamArticles = coverStory
+  ? allArticles.filter((a) => a.id !== coverStory.id)
+  : allArticles;
+const result = paginate(streamArticles, page);
+
+const {
+  config: focusConfig,
+  dossierArticles,
+  plateImage,
+  plateArticle,
+} = selectInFocus(allArticles);
+
+// 前沿档案：优先选取第 2 页起的历史深度观察，展示档案广度、避免与上方第一页列表重叠
+const heroIds = new Set<string>([
+  ...(coverStory ? [coverStory.id] : []),
+  ...editorsPicks.map((a) => a.id),
+]);
+const deepArchivePool = streamArticles.slice(10).filter((a) => !heroIds.has(a.id));
+const frontlineArchive = (
+  deepArchivePool.length >= 6
+    ? deepArchivePool
+    : streamArticles.filter((a) => !heroIds.has(a.id))
+).slice(0, 8);
+
+function articleHref(article: MergedArticleMeta): string {
+  const prefix = article.isDemo ? '/demo/' : '/articles/';
+  return withBase(`${prefix}${encodeURIComponent(article.id)}/`);
+}
+
+// 仅当本页条数 >= 4（如 10 篇或 7 篇）时首条采用横向大头条 + 下方 3 列网格；
+// 若本页仅剩 3 篇（如末页），直接以整齐的 3 列网格展示，避免孤行。
+const useLeadSpread = result.items.length >= 4;
+const leadArticle = useLeadSpread ? result.items[0] : null;
+const gridArticles = useLeadSpread ? result.items.slice(1) : result.items;
+
+const pageTitle = page === 1 ? undefined : `最新观察 · 第 ${page} 页`;
+const appendSiteName = page !== 1;
+const romanNumerals = ['I', 'II', 'III', 'IV'];
 ---
 
 <BaseLayout title={pageTitle} appendSiteName={appendSiteName}>
-  {/* 得意黑（Smiley Sans）字体：SIL OFL 1.1 开源，仅用于 Hero 标题。
-    * font-display: swap → 加载前回退系统粗体，加载后无缝替换。
-    * 通过 jsDelivr CDN 加载 woff2，不增加构建依赖。 */}
-  <link
-    rel="preload"
-    href="https://cdn.jsdelivr.net/npm/cn-fontsource-smiley-sans-oblique@1.1.0/font.woff2"
-    as="font"
-    type="font/woff2"
-    crossorigin
-  />
-  <link
-    rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/cn-fontsource-smiley-sans-oblique@1.1.0/font.css"
-  />
+  {/* ════════════════════════════════════════════════════════════════
+      1. COVER STORY + EDITORS' PICKS — 杂志式首屏双栏视觉中心
+      ════════════════════════════════════════════════════════════════ */}
+  {coverStory && (
+    <section class="front-lead" aria-label="封面故事与编辑精选">
+      <div class="container">
+        <div class="front-lead__grid">
+          {/* 左侧（约 67%）：封面故事 */}
+          <article class="cover-story">
+            <a href={articleHref(coverStory)} class="cover-story__media-link" aria-label={coverStory.title}>
+              <div class="cover-story__frame">
+                {coverStory.coverImage ? (
+                  <img
+                    src={coverStory.coverImage}
+                    alt={coverStory.title}
+                    class="cover-story__img"
+                    loading="eager"
+                    decoding="sync"
+                  />
+                ) : (
+                  <EditorialCoverFallback
+                    seed={coverStory.id}
+                    rubric={getArticleRubric(coverStory.tags)}
+                    aspect="wide"
+                  />
+                )}
+              </div>
+            </a>
 
-  {/* 动态粒子背景：fixed 覆盖整视口，z-index:-1，作为全页底色层 */}
-  <ParticleBackground />
+            <div class="cover-story__caption-bar">
+              <span class="cover-story__caption">{coverCaption}</span>
+            </div>
 
-  {/* 全宽 Hero：左右两栏布局，叠在粒子背景上。
-    * 左侧：标题 + 简介 + 按钮（约 52%）
-    * 右侧：动态 Science Map（约 48%）
-    * 桌面高度约 78vh，移动端改为上下布局 */}
-  <section class="home-hero" id="top">
-    <div class="home-hero__inner">
-      {/* 左侧：宣传文字区 */}
-      <div class="home-hero__left">
-        <h1 class="home-hero__title">
-          <span class="home-hero__title-line home-hero__title-line--1">看见科学的</span>
-          <p class="home-hero__desc">
-          
-          </p>
-          <span class="home-hero__title-line home-hero__title-line--2">下一步。</span>
-        </h1>
-        <p class="home-hero__desc">
-          聚焦全球高性能计算与科学智能前沿，洞察计算、算法与科学发现之间的联系。
-        </p>
-        <div class="home-hero__actions">
-          <a href="#latest-articles" class="home-hero__btn home-hero__btn--primary">
-            浏览最新文章
-          </a>
-          <a href={withBase('/topics/')} class="home-hero__btn home-hero__btn--ghost">
-            按主题探索
-          </a>
+            <div class="cover-story__meta-top">
+              <span class="cover-story__kicker">封面故事 / COVER STORY</span>
+              <span class="cover-story__dot" aria-hidden="true">·</span>
+              <span class="cover-story__rubric">{getArticleRubric(coverStory.tags)}</span>
+            </div>
+
+            <h1 class="cover-story__title">
+              <a href={articleHref(coverStory)}>{coverStory.title}</a>
+            </h1>
+
+            <p class="cover-story__summary">{coverStory.summary}</p>
+
+            <div class="cover-story__footer">
+              <time class="editorial-date" datetime={coverStory.publishedAt}>
+                {formatMonoDate(coverStory.publishedAt)}
+              </time>
+              <a href={articleHref(coverStory)} class="cover-story__read">
+                <span>阅读全文</span>
+                <span class="cover-story__arrow" aria-hidden="true">→</span>
+              </a>
+            </div>
+          </article>
+
+          {/* 中央细竖分割线 */}
+          <div class="front-lead__divider" aria-hidden="true"></div>
+
+          {/* 右侧（约 33%）：编辑精选 */}
+          <aside class="editors-picks" aria-label="编辑精选">
+            <header class="editors-picks__head">
+              <div class="editors-picks__head-left">
+                <span class="editors-picks__square" aria-hidden="true"></span>
+                <h2 class="editors-picks__title">编辑精选</h2>
+              </div>
+              <span class="editors-picks__en">EDITORS&rsquo; PICKS</span>
+            </header>
+
+            <ol class="editors-picks__list" role="list">
+              {editorsPicks.map((pick, index) => {
+                const secondary = getArticleSecondaryMeta(pick.tags);
+                return (
+                  <li class="pick-item">
+                    <a href={articleHref(pick)} class="pick-item__link">
+                      <span class="pick-item__index" aria-hidden="true">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <div class="pick-item__body">
+                        <div class="pick-item__kicker">
+                          <span class="pick-item__rubric">{getArticleRubric(pick.tags)}</span>
+                          {secondary && (
+                            <>
+                              <span class="pick-item__sep" aria-hidden="true">/</span>
+                              <span class="pick-item__entity">{secondary}</span>
+                            </>
+                          )}
+                        </div>
+                        <h3 class="pick-item__title">{pick.title}</h3>
+                        <time class="pick-item__date" datetime={pick.publishedAt}>
+                          {formatMonoDate(pick.publishedAt)}
+                        </time>
+                      </div>
+                    </a>
+                  </li>
+                );
+              })}
+            </ol>
+          </aside>
         </div>
       </div>
-      {/* 右侧：动态 Science Map */}
-      <div class="home-hero__right">
-        <ScienceMap />
-      </div>
-    </div>
-  </section>
+    </section>
+  )}
 
-  <!-- 最新文章：浅色区域，内容宽度受约束、左对齐，右侧自然留白 -->
-  <section class="home-latest" id="latest-articles" aria-label="最新文章">
-    <div class="home-latest__inner">
-      <h2 class="home-latest__title">最新文章</h2>
-      {/* 文章列表容器：客户端分页时仅替换此 div 的 innerHTML。
-       * data-page 用于 popstate 时判断 DOM 是否与 URL 匹配（避免 bfcache 恢复时重复 swap）。 */}
+  {/* ════════════════════════════════════════════════════════════════
+      2. LATEST PERSPECTIVES — 最新观察（编辑式网格 + 客户端分页）
+      ════════════════════════════════════════════════════════════════ */}
+  <section class="latest-section" id="latest-articles" aria-label="最新观察">
+    <div class="container">
+      <div class="section-rule" aria-hidden="true"></div>
+
+      <header class="section-head">
+        <div class="section-head__titles">
+          <h2 class="section-head__zh">最新观察</h2>
+          <span class="section-head__en">Latest Perspectives</span>
+        </div>
+        <div class="section-head__aside">
+          <span class="section-head__count">
+            共 {result.total} 篇 · PAGE {String(result.page).padStart(2, '0')} / {String(result.pages).padStart(2, '0')}
+          </span>
+          <a href={withBase('/topics/')} class="section-head__link">主题索引 →</a>
+        </div>
+      </header>
+
       <div id="home-article-list" data-page={result.page}>
-        <ArticleList articles={result.items} />
+        {result.items.length === 0 ? (
+          <p class="latest-empty">暂无已发布观察文章。</p>
+        ) : (
+          <>
+            {/* 首条横向编辑头条（Lead Spread：7 列图像 + 5 列叙事） */}
+            {leadArticle && (
+              <article class="latest-lead">
+                <a href={articleHref(leadArticle)} class="latest-lead__media" tabindex="-1" aria-label={leadArticle.title}>
+                  {leadArticle.coverImage ? (
+                    <img
+                      src={leadArticle.coverImage}
+                      alt={leadArticle.title}
+                      loading="eager"
+                      decoding="sync"
+                    />
+                  ) : (
+                    <EditorialCoverFallback
+                      seed={leadArticle.id}
+                      rubric={getArticleRubric(leadArticle.tags)}
+                      aspect="wide"
+                    />
+                  )}
+                </a>
+
+                <div class="latest-lead__content">
+                  <div class="editorial-card__kicker">
+                    <span class="editorial-card__rubric">{getArticleRubric(leadArticle.tags)}</span>
+                    {getArticleSecondaryMeta(leadArticle.tags) && (
+                      <>
+                        <span class="editorial-card__sep" aria-hidden="true">·</span>
+                        <span class="editorial-card__entity">{getArticleSecondaryMeta(leadArticle.tags)}</span>
+                      </>
+                    )}
+                  </div>
+
+                  <h3 class="latest-lead__title">
+                    <a href={articleHref(leadArticle)}>
+                      {leadArticle.isDemo && <span class="demo-pill">演示</span>}
+                      {leadArticle.title}
+                    </a>
+                  </h3>
+
+                  <p class="latest-lead__summary">{leadArticle.summary}</p>
+
+                  <div class="latest-lead__foot">
+                    <time class="editorial-date" datetime={leadArticle.publishedAt}>
+                      {formatMonoDate(leadArticle.publishedAt)}
+                    </time>
+                    <a href={articleHref(leadArticle)} class="latest-lead__more">
+                      阅读观察 →
+                    </a>
+                  </div>
+                </div>
+              </article>
+            )}
+
+            {/* 三列编辑式网格（其余文章，零圆角卡片，清晰对齐与留白） */}
+            {gridArticles.length > 0 && (
+              <div class="editorial-grid">
+                {gridArticles.map((article) => {
+                  const rubric = getArticleRubric(article.tags);
+                  const secondary = getArticleSecondaryMeta(article.tags);
+                  return (
+                    <article class="editorial-card">
+                      <a
+                        href={articleHref(article)}
+                        class="editorial-card__media"
+                        tabindex="-1"
+                        aria-label={article.title}
+                      >
+                        {article.coverImage ? (
+                          <img
+                            src={article.coverImage}
+                            alt={article.title}
+                            loading="eager"
+                            decoding="sync"
+                          />
+                        ) : (
+                          <EditorialCoverFallback
+                            seed={article.id}
+                            rubric={rubric}
+                            aspect="card"
+                          />
+                        )}
+                      </a>
+
+                      <div class="editorial-card__body">
+                        <div class="editorial-card__kicker">
+                          <span class="editorial-card__rubric">{rubric}</span>
+                          {secondary && (
+                            <>
+                              <span class="editorial-card__sep" aria-hidden="true">·</span>
+                              <span class="editorial-card__entity">{secondary}</span>
+                            </>
+                          )}
+                        </div>
+
+                        <h3 class="editorial-card__title">
+                          <a href={articleHref(article)}>
+                            {article.isDemo && <span class="demo-pill">演示</span>}
+                            {article.title}
+                          </a>
+                        </h3>
+
+                        <p class="editorial-card__summary">{article.summary}</p>
+
+                        <div class="editorial-card__foot">
+                          <time class="editorial-date" datetime={article.publishedAt}>
+                            {formatMonoDate(article.publishedAt)}
+                          </time>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+
         <Pagination
           basePath="/"
           current={result.page}
@@ -106,64 +330,178 @@ const appendSiteName = page === 1 ? false : true;
       </div>
     </div>
   </section>
+
+  {/* ════════════════════════════════════════════════════════════════
+      3. IN FOCUS — 深度专题（深墨绿 #182524 视觉反差高潮）
+      ════════════════════════════════════════════════════════════════ */}
+  <section class="in-focus" aria-label="深度专题">
+    <div class="container">
+      <div class="in-focus__grid">
+        {/* 左侧：大标题 + 专题叙述 + 真实专题文章索引 */}
+        <div class="in-focus__content">
+          <p class="in-focus__rubric">
+            <span>{focusConfig.rubricZh}</span>
+            <span aria-hidden="true">/</span>
+            <span>{focusConfig.rubricEn}</span>
+          </p>
+
+          <p class="in-focus__title-en">{focusConfig.titleEn}</p>
+          <h2 class="in-focus__title-zh">{focusConfig.titleZh}</h2>
+          <p class="in-focus__lead">{focusConfig.lead}</p>
+
+          {dossierArticles.length > 0 && (
+            <ol class="in-focus__dossier" role="list">
+              {dossierArticles.map((item, idx) => (
+                <li class="in-focus__dossier-item">
+                  <a href={articleHref(item)} class="in-focus__dossier-link">
+                    <span class="in-focus__roman" aria-hidden="true">
+                      {romanNumerals[idx] ?? String(idx + 1)}.
+                    </span>
+                    <span class="in-focus__dossier-text">
+                      <span class="in-focus__dossier-title">{item.title}</span>
+                      <span class="in-focus__dossier-meta">
+                        {getArticleRubric(item.tags)} · {formatMonoDate(item.publishedAt)}
+                      </span>
+                    </span>
+                    <span class="in-focus__dossier-arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          <div class="in-focus__actions">
+            <a href={withBase(focusConfig.ctaPath)} class="in-focus__cta">
+              <span>{focusConfig.ctaLabel}</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+
+        {/* 右侧：科学可视化图版 + 精密数学等值线装饰画框 */}
+        <div class="in-focus__visual">
+          <div class="specimen-frame">
+            <div class="specimen-frame__header" aria-hidden="true">
+              <span>SCIENTIFIC SPECIMEN</span>
+              <span>HPC × AI × DISCOVERY</span>
+            </div>
+
+            <div class="specimen-frame__plate">
+              {plateImage && plateArticle ? (
+                <a href={articleHref(plateArticle)} class="specimen-frame__link" aria-label={plateArticle.title}>
+                  <img
+                    src={plateImage}
+                    alt={plateArticle.title}
+                    class="specimen-frame__img"
+                    loading="eager"
+                    decoding="sync"
+                  />
+                </a>
+              ) : (
+                <EditorialCoverFallback seed="in-focus" rubric="深度专题" aspect="wide" />
+              )}
+            </div>
+
+            {/* 极克制的科学几何相空间装饰条（纯编辑装饰图形，非实验数据） */}
+            <div class="specimen-frame__diagram" aria-hidden="true">
+              <svg viewBox="0 0 560 96" class="specimen-frame__svg" preserveAspectRatio="none">
+                <g stroke="rgba(244,242,236,0.14)" stroke-width="0.75" fill="none">
+                  <line x1="0" y1="24" x2="560" y2="24" />
+                  <line x1="0" y1="48" x2="560" y2="48" />
+                  <line x1="0" y1="72" x2="560" y2="72" />
+                  <line x1="112" y1="0" x2="112" y2="96" />
+                  <line x1="224" y1="0" x2="224" y2="96" />
+                  <line x1="336" y1="0" x2="336" y2="96" />
+                  <line x1="448" y1="0" x2="448" y2="96" />
+                </g>
+                <path
+                  class="specimen-wave specimen-wave--1"
+                  d="M0 58 C 70 16, 140 84, 210 46 S 350 18, 420 52 S 500 78, 560 36"
+                  fill="none"
+                  stroke="rgba(244,242,236,0.52)"
+                  stroke-width="1.2"
+                />
+                <path
+                  class="specimen-wave specimen-wave--2"
+                  d="M0 44 C 85 78, 165 20, 250 52 S 395 76, 480 34 S 530 28, 560 48"
+                  fill="none"
+                  stroke="#E06D5B"
+                  stroke-width="1.35"
+                />
+                <circle cx="210" cy="46" r="3" fill="#F4F2EC" />
+                <circle cx="420" cy="52" r="3.5" fill="#E06D5B" />
+              </svg>
+            </div>
+
+            <div class="specimen-frame__caption">
+              <span>{focusConfig.plateCaption}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* ════════════════════════════════════════════════════════════════
+      4. FRONTLINE ARCHIVE — 前沿档案（紧凑纯文字索引）
+      ════════════════════════════════════════════════════════════════ */}
+  {frontlineArchive.length > 0 && (
+    <section class="front-archive" aria-label="前沿档案">
+      <div class="container">
+        <div class="section-rule" aria-hidden="true"></div>
+
+        <header class="section-head">
+          <div class="section-head__titles">
+            <h2 class="section-head__zh">前沿档案</h2>
+            <span class="section-head__en">Frontline Archive</span>
+          </div>
+          <div class="section-head__aside">
+            <a href={withBase('/archive/')} class="section-head__link">查看完整时间归档 →</a>
+          </div>
+        </header>
+
+        <ol class="archive-index" role="list">
+          {frontlineArchive.map((item) => {
+            const rubric = getArticleRubric(item.tags);
+            const secondary = getArticleSecondaryMeta(item.tags);
+            return (
+              <li class="archive-index__row">
+                <a href={articleHref(item)} class="archive-index__link">
+                  <time class="archive-index__date" datetime={item.publishedAt}>
+                    {formatMonoDate(item.publishedAt)}
+                  </time>
+                  <span class="archive-index__rubric">{rubric}</span>
+                  <span class="archive-index__title">{item.title}</span>
+                  <span class="archive-index__entity">{secondary ?? ''}</span>
+                  <span class="archive-index__arrow" aria-hidden="true">↗</span>
+                </a>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </section>
+  )}
 </BaseLayout>
 
 <script>
   /**
-   * 首页客户端分页脚本
-   *
-   * 工作原理：
-   * 1. 点击分页链接 → 拦截默认跳转 → fetch 目标 URL → 提取 #home-article-list → 局部替换
-   * 2. pushState 更新 URL（不含 hash），不整页刷新
-   * 3. popstate 时检查 data-page 与 URL 页码是否一致，不一致才 fetch+swap
-   * 4. bfcache 恢复时 DOM 已正确（data-page 匹配），跳过 swap
-   * 5. fetch 失败时回退为整页跳转（渐进增强）
-   * 6. 支持 prefers-reduced-motion（跳过淡入淡出和平滑滚动）
-   *
-   * 滚动定位策略（区分三种场景）：
-   * - 主动点击分页：swap 完成后平滑滚动到 #latest-articles 标题（避开固定 Header）
-   * - 浏览器前进/后退（popstate）：精确恢复该历史条目保存的 scrollY（瞬间定位，不平滑）
-   * - 首次整页加载 / 直接访问 /page/N/：若 URL 不含 #latest-articles 锚点，
-   *   且当前页码 > 1（即 /page/2/ 等），则瞬间定位到 #latest-articles 标题，
-   *   避免停留在 Hero 顶部。第 1 页（/）保持顶部（Hero 即首屏内容）。
-   *
-   * ─── 二次滚动防御（关键）─────────────────────────
-   * 根因：CSS `scroll-behavior: smooth`（本文件 <style> 中 :global(html)）会使
-   * `scrollTo({behavior:'auto'})` 也变为平滑动画（CSSOM View 规范：'auto' 继承 CSS 值）。
-   * 这导致 initHomeScrollPosition / popstate restore 的"瞬间定位"实际是 300ms 平滑动画，
-   * 在动画期间若 Astro ClientRouter 的 onScrollEnd 或 astro:page-load 触发，
-   * 可与正在进行的平滑滚动竞争，造成"先到标题再回顶部"的二次滚动。
-   *
-   * 修复要点：
-   * A. 所有需要"瞬间定位"的场景（首次加载、popstate restore）一律用 `behavior:'instant'`，
-   *    绕过 CSS scroll-behavior 平滑化（'instant' 不受 CSS 值影响）。
-   * B. pushState 时保存当前真实 scrollY（而非占位 0），避免历史条目 scrollY=0 的脏数据。
-   * C. 用 homeScrollReady 标志位防止 astro:page-load 触发的重复 init 与正在进行的
-   *    分页 scroll 竞争（ClientRouter persist Header 后脚本不重新执行，但直达/刷新会重跑）。
+   * 首页客户端分页脚本（保留原有渐进增强与精确滚动定位能力）
    */
-  const containerEl = document.getElementById('home-article-list');
-  if (containerEl) {
-    // 引入 definitively-typed const：避免 TS 在嵌套 async function 中丢失 narrowing
+  function initHomePagination(): void {
+    const containerEl = document.getElementById('home-article-list');
+    if (!containerEl || containerEl.dataset.paginationBound === '1') return;
+    containerEl.dataset.paginationBound = '1';
+
     const container: HTMLElement = containerEl;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let abortController: AbortController | null = null;
 
-    /**
-     * 分页滚动控制器标志位：
-     * - false：尚未初始化或有进行中的分页操作
-     * - true：初始化完成，可安全处理 popstate
-     * 用于防止 astro:page-load 触发的 initHomeScrollPosition 与进行中的
-     * fetchAndSwap→scrollToLatest 竞争（ClientRouter 站内导航直达时）。
-     */
-    let homeScrollReady = false;
-
-    /** 从 URL 提取页码（/page/2/ → 2，/ → 1） */
     function getPageFromUrl(url: string): number {
       const match = url.match(/\/page\/(\d+)/);
       return match ? parseInt(match[1], 10) : 1;
     }
 
-    /** 从完整 href 中提取干净的 pathname（去除 hash 和 origin） */
     function cleanUrl(href: string): string {
       try {
         const url = new URL(href, window.location.origin);
@@ -173,78 +511,42 @@ const appendSiteName = page === 1 ? false : true;
       }
     }
 
-    /** 读取固定 Header 高度（与 CSS --height-header 一致），用于精确滚动偏移 */
     function getHeaderOffset(): number {
-      // 桌面 4.5rem(72px) / 移动 4rem(64px)，取实际生效的 CSS 变量
-      const cssVar = getComputedStyle(document.documentElement)
-        .getPropertyValue('--height-header')
-        .trim();
-      const cssMobile = getComputedStyle(document.documentElement)
-        .getPropertyValue('--height-header-mobile')
-        .trim();
-      const px = (val: string) => {
-        const n = parseFloat(val);
-        return isNaN(n) ? 0 : n * 16; // rem → px（html font-size 默认 16px）
-      };
-      const isMobile = window.matchMedia('(max-width: 768px)').matches;
-      const h = isMobile ? px(cssMobile) : px(cssVar);
-      // 兜底：变量缺失时用 72px
-      return h > 0 ? h : 72;
+      const navBand = document.getElementById('masthead-nav-band');
+      if (navBand) return navBand.getBoundingClientRect().height;
+      return 56;
     }
 
-    /**
-     * 精确滚动到 #latest-articles 标题顶部，考虑固定 Header 高度。
-     * 使用 window.scrollTo 而非 scrollIntoView，避免列表内容高度变化时
-     * 平滑动画目标位移导致落点不准。在 swap 后 DOM 稳定时计算 offsetTop。
-     *
-     * @param instant  true=瞬间定位（首次加载/popstate restore），false=平滑滚动（主动分页）
-     *
-     * 关键：CSS `:global(html){scroll-behavior:smooth}` 会使 `behavior:'auto'`
-     * 也变为平滑动画。必须用 `'instant'`（CSSOM 规范保留值，不受 CSS 影响）
-     * 才能实现真正的瞬间定位，避免 300ms 平滑窗口期间的滚动竞争。
-     * prefers-reduced-motion 时所有滚动都走 instant。
-     */
-    function scrollToLatest(instant = false) {
+    function scrollToLatest(instant = false): void {
       const target = document.getElementById('latest-articles');
       if (!target) return;
-      // 用 offsetTop 累加 offsetParent 链得到文档绝对偏移
       let offset = 0;
       let el: HTMLElement | null = target;
       while (el) {
         offset += el.offsetTop;
         el = el.offsetParent as HTMLElement | null;
       }
-      const headerOffset = getHeaderOffset();
-      // 额外 8px 视觉间距，确保标题不被 Header 贴边
-      const targetY = Math.max(0, offset - headerOffset - 8);
-      const behavior: ScrollBehavior = (instant || reducedMotion) ? 'instant' : 'smooth';
+      const targetY = Math.max(0, offset - getHeaderOffset() - 16);
+      const behavior: ScrollBehavior = instant || reducedMotion ? 'instant' : 'smooth';
       window.scrollTo({ top: targetY, behavior });
     }
 
-    /** 将当前滚动位置保存到 history state（供 popstate 恢复） */
-    function saveScrollState() {
+    function saveScrollState(): void {
       const state = history.state || {};
       history.replaceState({ ...state, scrollY: window.scrollY }, '');
     }
 
-    /**
-     * fetch 目标页面，提取 #home-article-list 内容并局部替换。
-     * @param targetUrl  干净 URL（不含 hash）
-     * @param options    scrollTo: 'latest'（滚到列表顶部）| 'restore'（恢复指定位置）
-     */
     async function fetchAndSwap(
       targetUrl: string,
-      options: { scrollTo?: 'latest' | 'restore'; restoreY?: number } = {}
+      options: { scrollTo?: 'latest' | 'restore'; restoreY?: number } = {},
     ): Promise<void> {
-      // 取消上一个进行中的 fetch（快速连续点击分页时）
       if (abortController) abortController.abort();
       abortController = new AbortController();
 
       try {
-        // 淡出当前列表
         if (!reducedMotion) {
-          container.style.opacity = '0';
-          await new Promise<void>((r) => setTimeout(r, 150));
+          container.style.opacity = '0.25';
+          await new Promise<void>((r) => setTimeout(r, 120));
         }
 
         const response = await fetch(targetUrl, { signal: abortController.signal });
@@ -252,44 +554,38 @@ const appendSiteName = page === 1 ? false : true;
         const html = await response.text();
         const doc = new DOMParser().parseFromString(html, 'text/html');
         const newList = doc.getElementById('home-article-list');
-        if (!newList) throw new Error('#home-article-list not found in fetched page');
+        if (!newList) throw new Error('#home-article-list not found');
 
-        // 替换列表内容（innerHTML 安全：fetch 同源页面，内容为构建时生成的静态 HTML）
         container.innerHTML = newList.innerHTML;
-        // 更新 data-page（供下次 popstate 判断）
         container.dataset.page = newList.dataset.page;
 
-        // 同步更新文档标题
+        // 同步页码计数文本
+        const oldCount = document.querySelector('.section-head__count');
+        const newCount = doc.querySelector('.section-head__count');
+        if (oldCount && newCount) {
+          oldCount.textContent = newCount.textContent;
+        }
+
         const newTitle = doc.querySelector('title');
-        if (newTitle && newTitle.textContent) {
+        if (newTitle?.textContent) {
           document.title = newTitle.textContent;
         }
 
-        // 淡入新列表
         if (!reducedMotion) {
           container.style.opacity = '1';
         }
 
-        // 滚动处理：swap 完成、DOM 稳定后再定位
         if (options.scrollTo === 'restore' && options.restoreY != null) {
-          // 历史恢复：精确恢复到进入文章前的原始滚动位置（瞬间，不平滑）
-          // 用 'instant' 避免 CSS smooth 使 restore 变为动画，防止与
-          // Astro onScrollEnd 的 scrollY 保存竞争。
-          // （reducedMotion 不影响：restore 一律瞬间定位）
           window.scrollTo({ top: options.restoreY, behavior: 'instant' });
         } else {
-          // 主动分页：平滑滚到 #latest-articles 标题
           scrollToLatest(false);
         }
       } catch (e) {
-        // AbortError：被新的 fetch 取消，静默忽略
         if (e instanceof DOMException && e.name === 'AbortError') return;
-        // 其他错误：回退为整页跳转（渐进增强保障）
         window.location.href = targetUrl;
       }
     }
 
-    // ─── 事件委托：拦截分页链接点击 ───────────────────
     container.addEventListener('click', async (e: MouseEvent) => {
       const target = e.target;
       const link =
@@ -297,351 +593,1061 @@ const appendSiteName = page === 1 ? false : true;
           ? (target.closest('a.pagination__link') as HTMLAnchorElement | null)
           : null;
       if (!link) return;
-      // 禁用状态（首页无上一页 / 末页无下一页）或当前页：不拦截
       if (link.getAttribute('aria-disabled') === 'true') return;
       if (link.classList.contains('pagination__link--current')) return;
 
       e.preventDefault();
       const targetUrl = cleanUrl(link.href);
-
-      // 保存当前滚动位置（供后退时恢复）
       saveScrollState();
-
-      // 推入新历史条目。
-      // 关键：scrollY 保存当前真实位置（而非占位 0），避免历史条目携带脏的
-      // scrollY=0。fetchAndSwap 完成后 scrollToLatest 会定位到标题，
-      // Astro onScrollEnd（router.js:402-405）会随后将真实 scrollY 写入 state，
-      // 但在 onScrollEnd 触发前若有 popstate/pageshow 恢复，这里保存的
-      // 当前位置比 0 更安全（至少回到点击前的位置而非页面顶部）。
-      const currentScrollY = window.scrollY;
-      history.pushState({ homePagination: true, scrollY: currentScrollY }, '', targetUrl);
-
-      // 标记进行中：防止 initHomeScrollPosition（若被 astro:page-load 触发）干扰
-      homeScrollReady = false;
-
-      // 局部替换列表
+      history.pushState({ homePagination: true, scrollY: window.scrollY }, '', targetUrl);
       await fetchAndSwap(targetUrl, { scrollTo: 'latest' });
-
-      // 分页操作完成，恢复 ready 状态
-      homeScrollReady = true;
     });
 
-    // ─── popstate：浏览器前进/后退 ───────────────────
     window.addEventListener('popstate', () => {
+      if (!document.body.contains(container)) return;
       const url = window.location.pathname + window.location.search;
       const expectedPage = getPageFromUrl(url);
       const currentPage = parseInt(container.dataset.page || '1', 10);
 
-      // DOM 页码与 URL 页码不一致 → 需要局部 swap
-      // 一致 → bfcache 恢复或新页面加载，DOM 已正确，跳过 swap
       if (expectedPage !== currentPage) {
         const state = history.state;
-        const restoreY =
-          state && typeof state.scrollY === 'number' ? state.scrollY : 0;
+        const restoreY = state && typeof state.scrollY === 'number' ? state.scrollY : 0;
         fetchAndSwap(url, { scrollTo: 'restore', restoreY });
-      } else {
-        // DOM 已匹配（bfcache 恢复）：恢复该条目保存的精确滚动位置。
-        // 用 'instant' 而非默认 'auto'，避免 CSS scroll-behavior:smooth
-        // 使 restore 变为动画，导致与 Astro 的 scroll 处理竞争。
-        const state = history.state;
-        const restoreY =
-          state && typeof state.scrollY === 'number' ? state.scrollY : null;
-        if (restoreY != null) {
-          window.scrollTo({ top: restoreY, behavior: 'instant' });
-        }
       }
     });
 
-    // ─── 初始化：首次加载 / 直接访问 /page/N/ 的滚动定位 ───────────────────
-    // 区分场景：
-    // - 整页加载（navigate/reload）且 URL 在 /page/N/（N>1）且无 #latest-articles hash
-    //   → 瞬间定位到 #latest-articles 标题（避免停在 Hero 顶部）
-    // - 第 1 页（/）→ 保持顶部（Hero 即首屏）
-    // - 带 #latest-articles hash → 浏览器原生锚点已处理，不重复干预
-    // - popstate 恢复 → 走上面的 popstate 回调，不在此处理
-    function initHomeScrollPosition() {
+    requestAnimationFrame(() => {
       const currentPage = getPageFromUrl(window.location.pathname);
       const hasHash = window.location.hash === '#latest-articles';
-      // 仅当 >1 页（/page/2/ 等）且无锚点时定位；第1页保持 Hero 顶部
       if (currentPage > 1 && !hasHash) {
-        // 首次加载用 instant（瞬间定位），避免首屏长距离平滑滚动。
-        // 关键：不能用 'auto'——CSS scroll-behavior:smooth 会使 'auto'
-        // 变为平滑动画，创建 300ms 窗口，期间 astro:page-load / Astro
-        // onScrollEnd 可能触发并竞争，导致"先到标题再回顶部"的二次滚动。
         scrollToLatest(true);
       }
-      // 保存初始滚动位置（供后续 popstate 恢复）
       saveScrollState();
-      homeScrollReady = true;
-    }
-
-    // 使用 requestAnimationFrame 确保布局完成后获取正确 offsetTop / scrollY
-    requestAnimationFrame(() => {
-      initHomeScrollPosition();
     });
   }
+
+  document.addEventListener('astro:page-load', initHomePagination);
 </script>
 
 <style>
-  /* ─── Hero ───────────────────────────────────── */
-  .home-hero {
+  /* ════════════════════════════════════════════════════════════════
+     1. COVER STORY + EDITORS' PICKS（首屏非对称双栏）
+     ════════════════════════════════════════════════════════════════ */
+  .front-lead {
+    padding-block: clamp(1.1rem, 1.8vw, 1.55rem) clamp(2.25rem, 3.5vw, 3.25rem);
+  }
+
+  .front-lead__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 8fr) 1px minmax(0, 4fr);
+    column-gap: clamp(1.75rem, 2.8vw, 2.75rem);
+    align-items: stretch;
+  }
+
+  .front-lead__divider {
+    background-color: var(--color-border);
+    align-self: stretch;
+  }
+
+  /* 封面故事（左栏） */
+  .cover-story {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .cover-story__media-link {
+    display: block;
+    text-decoration: none;
+  }
+
+  .cover-story__frame {
     position: relative;
     width: 100%;
-    /* 桌面端占满首屏（100vh）：最新文章需下滑才能看到 */
-    min-height: 100vh;
-    /* 将 Hero 上移至页面最顶端，覆盖 Header 的流式占位空间。
-     * Header 为 position:sticky; z-index:100，渲染在 Hero 之上，
-     * 透明 Header 即可透出粒子背景。 */
-    margin-top: calc(-1 * var(--height-header, 4rem));
-    /* 透明背景：让粒子背景层（position:fixed; z-index:-1）透出。 */
-    background-color: transparent;
+    aspect-ratio: 16 / 8.8;
+    max-height: clamp(300px, 43vh, 450px);
+    overflow: hidden;
+    background-color: #ffffff;
+    border: 1px solid var(--color-border);
+  }
+
+  .cover-story__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 62%;
+    display: block;
+    transition: transform var(--transition-image);
+  }
+
+  .cover-story__media-link:hover .cover-story__img {
+    transform: scale(1.022);
+  }
+
+  .cover-story__caption-bar {
+    padding-block: 0.55rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .cover-story__caption {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.03em;
+    line-height: 1.45;
+    color: var(--color-text-subtle);
+  }
+
+  .cover-story__meta-top {
     display: flex;
     align-items: center;
-    overflow: hidden;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.85rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
   }
 
-  .home-hero__inner {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    max-width: var(--width-content, 72rem);
-    margin-inline: auto;
-    padding-inline: var(--space-xl, 2rem);
-    /* 上大下小：随视口流式缩放，小屏桌面减少顶部留白避免拥挤 */
-    padding-block: clamp(3rem, 5vw, 6rem) clamp(2rem, 3vw, var(--space-3xl, 4rem));
-    /* 左右两栏布局：左侧文字 52%，右侧 Science Map 48% */
-    display: grid;
-    grid-template-columns: 52% 48%;
+  .cover-story__kicker {
+    color: var(--color-brand);
+  }
+
+  .cover-story__dot {
+    color: var(--color-border);
+  }
+
+  .cover-story__rubric {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--color-text-muted);
+  }
+
+  .cover-story__title {
+    margin: 0.5rem 0 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.55rem, 2.2vw, 2.15rem);
+    font-weight: 700;
+    line-height: 1.28;
+    letter-spacing: -0.01em;
+  }
+
+  .cover-story__title a {
+    color: var(--color-heading);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .cover-story__title a:hover {
+    color: var(--color-brand);
+  }
+
+  .cover-story__summary {
+    margin: 0.65rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.68;
+    color: var(--color-text-muted);
+    max-width: 48rem;
+  }
+
+  .cover-story__footer {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--color-border);
+    display: flex;
     align-items: center;
-    /* gap 流式：小屏桌面 24px → 大屏 48px */
-    gap: clamp(1.5rem, 3vw, 3rem);
+    justify-content: space-between;
+    gap: 1rem;
   }
 
-  /* 左侧：标题 + 简介 + 按钮 */
-  .home-hero__left {
-    max-width: 30rem;
+  .cover-story__read {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--color-heading);
+    text-decoration: none;
+    border-bottom: 1.5px solid var(--color-brand);
+    padding-bottom: 0.15rem;
+    transition: color var(--transition-fast);
   }
 
-  /* 右侧：Science Map 容器 */
-  .home-hero__right {
-    width: 100%;
-    /* 流式高度：随视口平滑缩放，小屏 320px → 大屏 400px */
-    height: clamp(320px, 28vw, 400px);
-    /* 流式最大宽度：解除固定 480px 限制，让 48% 网格列实际生效，
-     * 但限制上限避免大屏时 ScienceMap 过大抢占标题空间 */
-    max-width: clamp(360px, 40vw, 540px);
-    max-height: 440px;
-    margin-inline: auto;
-    position: relative;
+  .cover-story__read:hover {
+    color: var(--color-brand);
   }
 
-  /* 主标题：得意黑（Smiley Sans），两行设计感排版
-   * 第一行"看见科学的"深灰紫，第二行"下一步。"品牌紫
-   * font-display: swap 确保加载前回退系统粗体 */
-  .home-hero__title {
-    font-family: 'Smiley Sans Oblique', var(--font-display);
-    /* 流式字号：1280px≈51px、1366px≈55px、1440px≈58px、1600px≈64px、≥1706px达68px
-     * 原 6vw 在 1133px 即达 max，导致 1280-1536 全为 68px 不缩小 */
-    font-size: clamp(2.25rem, 4vw, 4.25rem); /* 36px ~ 68px */
-    font-weight: var(--fw-bold, 700);
-    line-height: 1.05; /* 紧凑行距，两行标题贴合 */
+  .cover-story__arrow {
+    display: inline-block;
+    transition: transform var(--transition-fast);
+  }
+
+  .cover-story__read:hover .cover-story__arrow {
+    transform: translateX(4px);
+  }
+
+  /* 编辑精选（右栏） */
+  .editors-picks {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .editors-picks__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1.5px solid var(--color-border-strong);
+  }
+
+  .editors-picks__head-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .editors-picks__square {
+    width: 7px;
+    height: 7px;
+    background-color: var(--color-brand);
+    flex-shrink: 0;
+  }
+
+  .editors-picks__title {
     margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    color: var(--color-heading);
+  }
+
+  .editors-picks__en {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    color: var(--color-text-subtle);
+  }
+
+  .editors-picks__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    flex: 1;
     display: flex;
     flex-direction: column;
   }
 
-  /* 标题内嵌的空 <p class="home-hero__desc"> 位于两行标题之间，
-   * 不应继承 .home-hero__desc 的 margin-top，否则制造虚假间距 */
-  .home-hero__title > .home-hero__desc {
-    margin: 0;
-    height: 0;
-    overflow: hidden;
-  }
-
-  .home-hero__title-line {
-    display: block;
-  }
-
-  /* 第一行：深灰紫色 */
-  .home-hero__title-line--1 {
-    color: #2b2640;
-  }
-
-  /* 第二行：品牌紫色，略大 */
-  .home-hero__title-line--2 {
-    color: var(--color-brand, #6d4aff);
-    font-size: 1.08em; /* 略放大，视觉强调 */
-  }
-
-  /* 简介：灰紫色，保证浅紫背景上的可读性 */
-  .home-hero__desc {
-    /* 流式间距：小屏 16px → 大屏 32px */
-    margin-top: clamp(1rem, 2vw, 2rem);
-    font-size: var(--fs-base, 1rem);
-    line-height: var(--lh-normal, 1.6);
-    color: #4a4660;
-    max-width: 28rem;
-  }
-
-  .home-hero__actions {
+  .pick-item {
+    border-bottom: 1px solid var(--color-border);
+    flex: 1;
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-md, 1rem);
-    /* 流式间距：小屏 24px → 大屏 48px */
-    margin-top: clamp(1.5rem, 3vw, 3rem);
-  }
-
-  /* 入口按钮 */
-  .home-hero__btn {
-    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    padding: var(--space-sm, 0.75rem) var(--space-xl, 2rem);
-    border-radius: var(--radius-pill, 999px);
-    font-size: var(--fs-base, 1rem);
-    font-weight: var(--fw-semibold, 600);
+  }
+
+  .pick-item:last-child {
+    border-bottom: none;
+  }
+
+  .pick-item__link {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr);
+    gap: 0.7rem;
+    align-items: start;
+    width: 100%;
+    padding-block: 0.95rem;
     text-decoration: none;
-    transition:
-      background-color var(--transition-fast, 150ms),
-      color var(--transition-fast, 150ms),
-      transform var(--transition-fast, 150ms);
+    color: inherit;
   }
 
-  /* 主按钮：品牌紫实底白字 */
-  .home-hero__btn--primary {
-    background-color: var(--color-brand, #6d4aff);
-    color: #ffffff;
-    box-shadow: 0 4px 14px rgba(109, 74, 255, 0.4);
+  .pick-item__index {
+    font-family: var(--font-mono);
+    font-size: 1.25rem;
+    font-weight: 400;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.04em;
+    color: #b7b3a8;
+    padding-top: 0.15rem;
+    transition: color var(--transition-fast);
   }
 
-  .home-hero__btn--primary:hover {
-    background-color: var(--color-brand-strong, #5a36f0);
-    color: #ffffff;
-    transform: translateY(-1px);
+  .pick-item__body {
+    min-width: 0;
   }
 
-  /* 次按钮：透明描边深色字（适配浅紫背景） */
-  .home-hero__btn--ghost {
-    background-color: rgba(255, 255, 255, 0.35);
-    color: #2b2640;
-    border: 1px solid rgba(91, 6, 147, 0.35);
-    backdrop-filter: blur(4px);
+  .pick-item__kicker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin-bottom: 0.35rem;
+    font-size: 0.72rem;
+    line-height: 1.2;
   }
 
-  .home-hero__btn--ghost:hover {
-    background-color: rgba(255, 255, 255, 0.55);
-    color: #2b2640;
-    border-color: rgba(91, 6, 147, 0.6);
+  .pick-item__rubric {
+    font-weight: 600;
+    color: var(--color-brand);
+    letter-spacing: 0.03em;
   }
 
-  /* 首页 body 背景：浅紫白（#e8e8fd），与粒子背景配置一致。 */
-  :global(body) {
-    background-color: #e8e8fd;
+  .pick-item__sep {
+    color: var(--color-border);
   }
 
-  /* 平滑滚动：点击"浏览最新文章"平滑定位到文章区 */
-  :global(html) {
-    scroll-behavior: smooth;
+  .pick-item__entity {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--color-text-subtle);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    :global(html) {
-      scroll-behavior: auto;
-    }
-    .home-hero__btn {
-      transition: none;
-    }
+  .pick-item__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 0.96875rem;
+    font-weight: 600;
+    line-height: 1.48;
+    letter-spacing: -0.01em;
+    color: var(--color-heading);
+    transition: color var(--transition-fast);
   }
 
-  /* ─── 最新文章区 ─────────────────────────────── */
-  .home-latest {
-    padding-block: var(--space-3xl, 4rem) var(--space-2xl, 3rem);
-    background-color: transparent;
+  .pick-item__date {
+    display: block;
+    margin-top: 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    color: var(--color-text-subtle);
   }
 
-  /* 首页 Footer：去除默认 margin-top，透明背景无边框 */
-  :global(.main + .footer) {
-    margin-top: 0;
-    background-color: transparent;
-    border-top-color: transparent;
+  .pick-item__link:hover .pick-item__title,
+  .pick-item__link:hover .pick-item__index {
+    color: var(--color-brand);
   }
 
-  .home-latest__inner {
-    max-width: 53.125rem; /* 850px */
-    margin-inline: auto;
-    padding-inline: var(--space-lg, 1.5rem);
+  /* ════════════════════════════════════════════════════════════════
+     公共区块眉线与标题
+     ════════════════════════════════════════════════════════════════ */
+  .section-rule {
+    height: 5px;
+    border-top: 2px solid var(--color-border-strong);
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 1.25rem;
   }
 
-  .home-latest__title {
-    font-size: var(--fs-lg, 1.375rem);
-    font-weight: var(--fw-semibold, 600);
-    color: var(--color-heading, #2b2640);
-    padding-bottom: var(--space-sm, 0.75rem);
-    border-bottom: 2px solid var(--color-brand-border, #d9ccff);
-    margin-bottom: var(--space-md, 1rem);
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
   }
 
-  /* ─── 客户端分页列表容器 ─────────────────────── */
-  /* 淡入淡出过渡：JS 切换 opacity 实现列表切换动画 */
+  .section-head__titles {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.9rem;
+  }
+
+  .section-head__zh {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.45rem, 2vw, 1.85rem);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--color-heading);
+  }
+
+  .section-head__en {
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: clamp(1.2rem, 1.65vw, 1.5rem);
+    color: var(--color-text-muted);
+    letter-spacing: 0.01em;
+  }
+
+  .section-head__aside {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--color-text-subtle);
+  }
+
+  .section-head__link {
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: var(--color-heading);
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-border-strong);
+    padding-bottom: 0.1rem;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .section-head__link:hover {
+    color: var(--color-brand);
+    border-bottom-color: var(--color-brand);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     2. LATEST PERSPECTIVES — 最新观察（编辑式网格）
+     ════════════════════════════════════════════════════════════════ */
+  .latest-section {
+    padding-block: 0 clamp(3rem, 5vw, 4.5rem);
+  }
+
   #home-article-list {
     transition: opacity 150ms ease;
   }
 
+  .latest-empty {
+    padding: 3rem 0;
+    color: var(--color-text-muted);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  /* 横向头条 Spread（每页第 1 篇） */
+  .latest-lead {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(1.5rem, 3vw, 2.75rem);
+    align-items: center;
+    padding-bottom: clamp(1.75rem, 3vw, 2.5rem);
+    margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .latest-lead__media {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background-color: var(--color-surface-alt);
+    border: 1px solid rgba(24, 24, 24, 0.08);
+  }
+
+  .latest-lead__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--transition-image);
+  }
+
+  .latest-lead__media:hover img {
+    transform: scale(1.028);
+  }
+
+  .latest-lead__content {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .latest-lead__title {
+    margin: 0.65rem 0 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.375rem, 2vw, 1.825rem);
+    font-weight: 700;
+    line-height: 1.3;
+    text-wrap: balance;
+  }
+
+  .latest-lead__title a {
+    color: var(--color-heading);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .latest-lead__title a:hover {
+    color: var(--color-brand);
+  }
+
+  .latest-lead__summary {
+    margin: 0.9rem 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    color: var(--color-text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .latest-lead__foot {
+    margin-top: 1.35rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .latest-lead__more {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-heading);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .latest-lead__more:hover {
+    color: var(--color-brand);
+  }
+
+  /* 三列瑞士编辑网格 */
+  .editorial-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: clamp(1.5rem, 2.5vw, 2.25rem);
+    row-gap: clamp(2rem, 3.2vw, 2.75rem);
+  }
+
+  .editorial-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .editorial-card__media {
+    display: block;
+    aspect-ratio: 3 / 2;
+    overflow: hidden;
+    background-color: var(--color-surface-alt);
+    border: 1px solid rgba(24, 24, 24, 0.08);
+    margin-bottom: 1rem;
+  }
+
+  .editorial-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--transition-image);
+  }
+
+  .editorial-card__media:hover img {
+    transform: scale(1.03);
+  }
+
+  .editorial-card__body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .editorial-card__kicker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+
+  .editorial-card__rubric {
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--color-brand);
+  }
+
+  .editorial-card__sep {
+    color: var(--color-border);
+  }
+
+  .editorial-card__entity {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    color: var(--color-text-subtle);
+  }
+
+  .editorial-card__title {
+    margin: 0.5rem 0 0;
+    font-family: var(--font-serif);
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.42;
+    letter-spacing: -0.005em;
+  }
+
+  .editorial-card__title a {
+    color: var(--color-heading);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .editorial-card__title a:hover {
+    color: var(--color-brand);
+  }
+
+  .editorial-card__summary {
+    margin: 0.6rem 0 0;
+    font-size: 0.875rem;
+    line-height: 1.68;
+    color: var(--color-text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .editorial-card__foot {
+    margin-top: auto;
+    padding-top: 0.9rem;
+  }
+
+  .demo-pill {
+    display: inline-block;
+    margin-right: 0.4rem;
+    padding: 0.05rem 0.35rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 500;
+    background-color: var(--color-surface-alt);
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    vertical-align: middle;
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     3. IN FOCUS — 深度专题（深墨绿 #182524 视觉反差带）
+     ════════════════════════════════════════════════════════════════ */
+  .in-focus {
+    background-color: var(--color-deep);
+    color: var(--color-deep-text);
+    padding-block: clamp(3.5rem, 6vw, 5.25rem);
+    margin-block: clamp(1rem, 2vw, 2rem) clamp(3rem, 5vw, 4.5rem);
+    border-top: 1px solid rgba(244, 242, 236, 0.08);
+    border-bottom: 1px solid rgba(244, 242, 236, 0.08);
+  }
+
+  .in-focus__grid {
+    display: grid;
+    grid-template-columns: minmax(0, 6fr) minmax(0, 6fr);
+    gap: clamp(2rem, 4.5vw, 4.5rem);
+    align-items: center;
+  }
+
+  .in-focus__rubric {
+    margin: 0 0 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--color-deep-accent);
+  }
+
+  .in-focus__title-en {
+    margin: 0;
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: clamp(1.5rem, 2.3vw, 2.15rem);
+    line-height: 1.15;
+    color: rgba(244, 242, 236, 0.76);
+  }
+
+  .in-focus__title-zh {
+    margin: 0.55rem 0 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.24;
+    color: var(--color-deep-text);
+    letter-spacing: 0.01em;
+  }
+
+  .in-focus__lead {
+    margin: 1.25rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.82;
+    color: var(--color-deep-muted);
+    max-width: 38rem;
+  }
+
+  .in-focus__dossier {
+    list-style: none;
+    margin: 2rem 0 0;
+    padding: 0;
+    border-top: 1px solid var(--color-deep-border);
+  }
+
+  .in-focus__dossier-item {
+    border-bottom: 1px solid var(--color-deep-border);
+  }
+
+  .in-focus__dossier-link {
+    display: grid;
+    grid-template-columns: 2rem minmax(0, 1fr) 1.25rem;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding-block: 0.95rem;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color var(--transition-fast);
+  }
+
+  .in-focus__roman {
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: 1.05rem;
+    color: var(--color-deep-accent);
+  }
+
+  .in-focus__dossier-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .in-focus__dossier-title {
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.42;
+    color: var(--color-deep-text);
+    transition: color var(--transition-fast);
+  }
+
+  .in-focus__dossier-meta {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.04em;
+    color: var(--color-deep-muted);
+  }
+
+  .in-focus__dossier-arrow {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--color-deep-muted);
+    justify-self: end;
+    transition: transform var(--transition-fast), color var(--transition-fast);
+  }
+
+  .in-focus__dossier-link:hover .in-focus__dossier-title,
+  .in-focus__dossier-link:hover .in-focus__dossier-arrow {
+    color: var(--color-deep-accent);
+  }
+
+  .in-focus__dossier-link:hover .in-focus__dossier-arrow {
+    transform: translate(3px, -3px);
+  }
+
+  .in-focus__actions {
+    margin-top: 1.75rem;
+  }
+
+  .in-focus__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.7rem 1.25rem;
+    border: 1px solid rgba(244, 242, 236, 0.36);
+    color: var(--color-deep-text);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    transition:
+      background-color var(--transition-fast),
+      border-color var(--transition-fast),
+      color var(--transition-fast);
+  }
+
+  .in-focus__cta:hover {
+    background-color: var(--color-deep-text);
+    border-color: var(--color-deep-text);
+    color: var(--color-deep);
+  }
+
+  /* 右侧科学图版标本框 */
+  .specimen-frame {
+    border: 1px solid var(--color-deep-border);
+    background-color: var(--color-deep-elevated);
+    padding: clamp(0.85rem, 1.5vw, 1.25rem);
+  }
+
+  .specimen-frame__header {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.85rem;
+    border-bottom: 1px solid var(--color-deep-border);
+    font-family: var(--font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.14em;
+    color: var(--color-deep-muted);
+  }
+
+  .specimen-frame__plate {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background-color: #101918;
+  }
+
+  .specimen-frame__link {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .specimen-frame__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--transition-image);
+  }
+
+  .specimen-frame__link:hover .specimen-frame__img {
+    transform: scale(1.028);
+  }
+
+  .specimen-frame__diagram {
+    margin-top: 0.85rem;
+    border-top: 1px solid var(--color-deep-border);
+    border-bottom: 1px solid var(--color-deep-border);
+    background-color: rgba(16, 25, 24, 0.45);
+    overflow: hidden;
+  }
+
+  .specimen-frame__svg {
+    display: block;
+    width: 100%;
+    height: 76px;
+  }
+
+  .specimen-wave {
+    stroke-dasharray: 900;
+    stroke-dashoffset: 0;
+  }
+
+  .specimen-wave--2 {
+    animation: subtleWaveDrift 14s ease-in-out infinite alternate;
+  }
+
+  @keyframes subtleWaveDrift {
+    0% {
+      transform: translateY(0px);
+    }
+    100% {
+      transform: translateY(-4px);
+    }
+  }
+
+  .specimen-frame__caption {
+    padding-top: 0.7rem;
+    font-family: var(--font-mono);
+    font-size: 0.675rem;
+    line-height: 1.5;
+    letter-spacing: 0.03em;
+    color: var(--color-deep-muted);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     4. FRONTLINE ARCHIVE — 前沿档案（紧凑纯文字索引）
+     ════════════════════════════════════════════════════════════════ */
+  .front-archive {
+    padding-bottom: 1rem;
+  }
+
+  .archive-index {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--color-border-strong);
+  }
+
+  .archive-index__row {
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .archive-index__link {
+    display: grid;
+    grid-template-columns: 6.5rem 7.5rem minmax(0, 1fr) minmax(0, 10rem) 1.5rem;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding-block: 1rem;
+    padding-inline: 0.4rem;
+    text-decoration: none;
+    color: inherit;
+    transition: background-color var(--transition-fast);
+  }
+
+  .archive-index__link:hover {
+    background-color: rgba(24, 24, 24, 0.03);
+  }
+
+  .archive-index__date {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.04em;
+    color: var(--color-text-subtle);
+    white-space: nowrap;
+  }
+
+  .archive-index__rubric {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--color-brand);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .archive-index__title {
+    font-family: var(--font-serif);
+    font-size: 1.03125rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--color-heading);
+    transition: color var(--transition-fast);
+  }
+
+  .archive-index__entity {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-text-subtle);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .archive-index__arrow {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    color: var(--color-text-subtle);
+    text-align: right;
+    transition: transform var(--transition-fast), color var(--transition-fast);
+  }
+
+  .archive-index__link:hover .archive-index__title,
+  .archive-index__link:hover .archive-index__arrow {
+    color: var(--color-brand);
+  }
+
+  .archive-index__link:hover .archive-index__arrow {
+    transform: translate(3px, -3px);
+  }
+
+  /* ════════════════════════════════════════════════════════════════
+     响应式布局（平板 ≤1024px / 手机 ≤768px）
+     ════════════════════════════════════════════════════════════════ */
+  @media (max-width: 1080px) {
+    .front-lead__grid {
+      grid-template-columns: minmax(0, 7fr) 1px minmax(0, 5fr);
+    }
+
+    .editorial-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .in-focus__grid {
+      grid-template-columns: 1fr;
+      gap: 2.5rem;
+    }
+
+    .archive-index__link {
+      grid-template-columns: 6rem 6.5rem minmax(0, 1fr) 1.5rem;
+    }
+
+    .archive-index__entity {
+      display: none;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .front-lead {
+      padding-top: 1.25rem;
+    }
+
+    .front-lead__grid {
+      grid-template-columns: 1fr;
+      row-gap: 2.25rem;
+    }
+
+    .front-lead__divider {
+      display: none;
+    }
+
+    .latest-lead {
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .editorial-grid {
+      grid-template-columns: 1fr;
+      row-gap: 1.75rem;
+    }
+
+    .section-head__count {
+      display: none;
+    }
+
+    .archive-index__link {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.3rem;
+      padding-block: 0.9rem;
+      padding-inline: 0;
+    }
+
+    .archive-index__arrow {
+      display: none;
+    }
+
+    .pick-item__link {
+      grid-template-columns: 2rem minmax(0, 1fr);
+      gap: 0.65rem;
+      padding-block: 0.95rem;
+    }
+
+    .pick-item__index {
+      font-size: 1.15rem;
+    }
+
+    .in-focus__cta {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .cover-story__img,
+    .latest-lead__media img,
+    .editorial-card__media img,
+    .specimen-frame__img,
+    .specimen-wave--2,
     #home-article-list {
       transition: none;
-    }
-  }
-
-  /* 平板端：缩小间距，保持左右布局。
-   * Hero right 尺寸由桌面 clamp() 自然过渡，此处不再覆盖固定值。 */
-  @media (max-width: 1024px) {
-    .home-hero__inner {
-      gap: var(--space-xl, 2rem);
-    }
-  }
-
-  /* 响应式：移动端改为上下布局，Science Map 在文字下方 */
-  @media (max-width: 768px) {
-    .home-hero {
-      min-height: auto;
-      margin-top: calc(-1 * var(--height-header-mobile, 3.5rem));
-      padding-block: var(--space-2xl, 3rem) var(--space-xl, 2rem);
-    }
-
-    .home-hero__inner {
-      grid-template-columns: 1fr; /* 单列上下布局 */
-      padding-inline: var(--space-md, 1rem);
-      padding-block: var(--space-2xl, 3rem);
-      gap: var(--space-xl, 2rem);
-    }
-
-    .home-hero__left {
-      max-width: 100%;
-    }
-
-    .home-hero__right {
-      height: 280px;
-      max-width: 340px;
-      order: 2; /* 确保在文字下方 */
-    }
-
-    .home-hero__title {
-      /* 移动端用更大 vw 系数，确保小屏标题不会过小 */
-      font-size: clamp(2.25rem, 8vw, 3rem);
-    }
-
-    .home-hero__actions {
-      flex-direction: column;
-      align-items: stretch;
-    }
-
-    .home-hero__btn {
-      width: 100%;
-    }
-
-    .home-latest__inner {
-      padding-inline: var(--space-md, 1rem);
+      animation: none;
     }
   }
 </style>

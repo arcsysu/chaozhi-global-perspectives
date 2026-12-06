@@ -1,9 +1,6 @@
 ---
 /**
  * 月份合集页 (/archive/[year]/[month]/)
- *
- * 展示指定年份+月份的全部已发布文章，按发布时间倒序。
- * 复用 ArticleList 组件。
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Container from '@/components/Container.astro';
@@ -51,17 +48,20 @@ const page1 = paginate(allArticles, 1);
 <BaseLayout title={`${year}年${monthLabel}归档`}>
   <Container>
     <section class="page-header">
+      <div class="page-header__eyebrow" aria-hidden="true">
+        <span>CHAOZHI / MONTHLY ARCHIVE</span>
+        <span>{year}.{month}</span>
+      </div>
       <nav class="breadcrumb" aria-label="面包屑">
-        <a href={withBase('/archive/')}>时间树</a>
+        <a href={withBase('/archive/')}>时间归档</a>
         <span aria-hidden="true">/</span>
         <a href={withBase(`/archive/${year}/`)}>{year} 年</a>
         <span aria-hidden="true">/</span>
         <span class="breadcrumb__current">{monthLabel}</span>
       </nav>
+      <p class="page-header__kicker">ARCHIVE / 月度合集</p>
       <h1 class="page-header__title">{year} 年 {monthLabel}</h1>
-      <p class="page-header__subtitle">
-        共 {allArticles.length} 篇文章，按发布时间倒序排列。
-      </p>
+      <p class="page-header__meta">共收录 {allArticles.length} 篇观察 · 按发布时间倒序排列</p>
     </section>
 
     <section class="stack" id="latest-articles" aria-label={`${year}年${monthLabel}文章`}>
@@ -76,28 +76,3 @@ const page1 = paginate(allArticles, 1);
     </section>
   </Container>
 </BaseLayout>
-
-<style>
-  .breadcrumb {
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-    font-size: var(--fs-sm);
-    color: var(--color-text-muted);
-    margin-bottom: var(--space-sm);
-  }
-
-  .breadcrumb a {
-    color: var(--color-brand);
-    text-decoration: none;
-  }
-
-  .breadcrumb a:hover {
-    color: var(--color-brand-strong);
-  }
-
-  .breadcrumb__current {
-    color: var(--color-heading);
-    font-weight: var(--fw-medium);
-  }
-</style>

@@ -20,7 +20,9 @@ import { getExtraPageNumbers } from '@/utils/pagination';
 
 export async function getStaticPaths() {
   const allArticles = await getMergedThumbnailedArticles();
-  const pages = getExtraPageNumbers(allArticles.length);
+  // 与 HomeLayout 保持一致：最新观察流排除首屏封面故事 1 篇
+  const streamCount = allArticles.length > 1 ? allArticles.length - 1 : allArticles.length;
+  const pages = getExtraPageNumbers(streamCount);
   return pages.map((page) => ({
     params: { page: String(page) },
     props: { page },

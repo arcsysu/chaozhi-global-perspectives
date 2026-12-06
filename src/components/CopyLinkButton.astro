@@ -1,12 +1,6 @@
 ---
 /**
- * 复制文章链接按钮 (CopyLinkButton)
- *
- * 点击复制当前文章 URL 到剪贴板。
- * 成功后简短反馈，失败时提供备用提示。
- * 正确处理 GitHub Pages 子路径（使用 window.location.href）。
- *
- * 无第三方分享 API，移动端可访问。
+ * 复制文章链接按钮 (CopyLinkButton) — Scientific Editorial
  */
 ---
 
@@ -16,16 +10,16 @@
     class="copy-link__btn"
     id="copy-link-btn"
     aria-label="分享本文"
-    title="分享本文"
+    title="复制本文链接"
   >
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width="16"
-      height="16"
+      width="14"
+      height="14"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="2"
+      stroke-width="1.75"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
@@ -33,22 +27,16 @@
       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
     </svg>
-    <span class="copy-link__label">分享本文</span>
+    <span class="copy-link__label">复制文章链接</span>
   </button>
   <span class="copy-link__feedback" id="copy-link-feedback" role="status" aria-live="polite"></span>
 </div>
 
 <script>
-  // ClientRouter 兼容：站内导航（首页→文章页）时 DOM 被 swap 替换，
-  // 原按钮元素的事件监听随旧 DOM 移除，新按钮无绑定 → 点击"分享本文"无反应。
-  // 与 ArticleTOC / ReadingProgressBar 等组件一致，用 astro:page-load
-  // 在每次页面加载（含站内导航）后重新绑定。swap 后为新元素，不会重复绑定；
-  // data-copy-bound 标记兜底，防止同元素被重复 init。
   function initCopyLink() {
     const btn = document.getElementById('copy-link-btn');
     const feedback = document.getElementById('copy-link-feedback');
-    if (!btn) return; // 非文章页无此按钮
-    if (btn.dataset.copyBound === '1') return;
+    if (!btn || btn.dataset.copyBound === '1') return;
     btn.dataset.copyBound = '1';
 
     btn.addEventListener('click', async () => {
@@ -57,7 +45,6 @@
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(url);
         } else {
-          // 回退方案：传统 execCommand
           const textarea = document.createElement('textarea');
           textarea.value = url;
           textarea.style.position = 'fixed';
@@ -68,19 +55,15 @@
           document.body.removeChild(textarea);
         }
         if (feedback) {
-          feedback.textContent = '链接已复制';
+          feedback.textContent = '已复制链接';
           feedback.classList.add('is-visible');
-          setTimeout(() => {
-            feedback.classList.remove('is-visible');
-          }, 2000);
+          setTimeout(() => feedback.classList.remove('is-visible'), 2000);
         }
       } catch {
         if (feedback) {
-          feedback.textContent = '复制失败，请手动复制地址栏链接';
+          feedback.textContent = '请手动复制地址栏链接';
           feedback.classList.add('is-visible', 'is-error');
-          setTimeout(() => {
-            feedback.classList.remove('is-visible', 'is-error');
-          }, 3000);
+          setTimeout(() => feedback.classList.remove('is-visible', 'is-error'), 3000);
         }
       }
     });
@@ -92,39 +75,39 @@
 <style>
   .copy-link {
     display: flex;
-    align-items: center;
-    gap: var(--space-xs);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
   }
 
   .copy-link__btn {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-xs);
-    padding: var(--space-xs) var(--space-sm);
-    font-size: var(--fs-xs);
-    color: var(--color-text-muted);
-    background-color: var(--color-surface-alt);
+    gap: 0.45rem;
+    padding: 0.45rem 0.85rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: var(--color-heading);
+    background-color: transparent;
     border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
     cursor: pointer;
     transition:
       color var(--transition-fast),
+      border-color var(--transition-fast),
       background-color var(--transition-fast);
   }
 
   .copy-link__btn:hover {
     color: var(--color-brand);
+    border-color: var(--color-brand);
     background-color: var(--color-brand-soft);
-    border-color: var(--color-brand-border);
-  }
-
-  .copy-link__label {
-    font-weight: var(--fw-medium);
   }
 
   .copy-link__feedback {
-    font-size: var(--fs-xs);
-    color: var(--color-brand-strong);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-brand);
     opacity: 0;
     transition: opacity var(--transition-fast);
     pointer-events: none;
@@ -135,6 +118,6 @@
   }
 
   .copy-link__feedback.is-error {
-    color: #dc2626;
+    color: #922a1d;
   }
 </style>
