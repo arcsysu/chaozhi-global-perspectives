@@ -602,8 +602,24 @@ const isDemo = meta.isDemo ?? false;
   .article-layout__right {
     position: sticky;
     top: calc(var(--height-header) + 1.5rem);
+  }
+
+  /* 右侧栏承载标签与原始来源列表，长来源文章按需启用细轨独立滚动 */
+  .article-layout__right {
     max-height: calc(100vh - var(--height-header) - 2.5rem);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 0.45rem;
+  }
+
+  /* 左侧目录通常较短，常规视口无需独立滚动容器；仅极矮视口兜底启用 */
+  @media (max-height: 540px) {
+    .article-layout__left {
+      max-height: calc(100vh - var(--height-header) - 2.5rem);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding-right: 0.35rem;
+    }
   }
 
   .article-layout__main {

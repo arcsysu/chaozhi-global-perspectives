@@ -246,8 +246,17 @@
 .dossier-layout__right {
   position: sticky;
   top: calc(var(--height-header) + 1.5rem);
-  max-height: calc(100vh - var(--height-header) - 2.5rem);
-  overflow-y: auto;
+}
+
+/* 专题左右辅助栏内容紧凑，常规视口无需独立滚动容器；仅极矮视口兜底启用 */
+@media (max-height: 540px) and (min-width: 1181px) {
+  .dossier-layout__left,
+  .dossier-layout__right {
+    max-height: calc(100vh - var(--height-header) - 2.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 0.4rem;
+  }
 }
 
 .dossier-layout__main {

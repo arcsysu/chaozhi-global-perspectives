@@ -168,6 +168,18 @@
 
   --z-header: 100;
   --z-overlay: 200;
+
+  /* ============================================================
+   * 11. 出版物滚动条体系（Scientific Editorial 极简细轨）
+   * ============================================================ */
+  --scrollbar-size: 6px;
+  --scrollbar-size-thin: 4px;
+  --scrollbar-size-strip: 3px;
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(133, 133, 128, 0.36);
+  --scrollbar-thumb-hover: var(--color-brand);
+  --scrollbar-thumb-active: var(--color-brand-strong);
+  --scrollbar-radius: var(--radius-sm);
 }
 
 /* ============================================================
@@ -243,6 +255,101 @@ b {
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* ============================================================
+ * 全站统一滚动条视觉（Chromium / Safari 精确细轨 + Firefox 兼容）
+ *
+ * - 页面主滚动条：6px，透明轨道（与暖白页面融合）
+ * - 内部侧栏/面板/代码块滚动条：4px（移动端横向导轨 3px）
+ * - 默认低对比度暖灰滑块，悬停与拖动时切换品牌朱砂红，无上下箭头与阴影
+ * - Firefox 规则置于 @supports not selector(::-webkit-scrollbar) 中，
+ *   避免 Chromium 121+ 因标准属性屏蔽 ::-webkit-scrollbar 细轨样式
+ * ============================================================ */
+
+html::-webkit-scrollbar {
+  width: var(--scrollbar-size);
+  height: var(--scrollbar-size);
+}
+
+html::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+html::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: var(--scrollbar-radius);
+  border: none;
+  box-shadow: none;
+}
+
+html::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+html::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-active);
+}
+
+html::-webkit-scrollbar-button,
+html::-webkit-scrollbar-corner {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+body *::-webkit-scrollbar {
+  width: var(--scrollbar-size-thin);
+  height: var(--scrollbar-size-thin);
+}
+
+body *::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
+}
+
+body *::-webkit-scrollbar-thumb {
+  background-color: var(--scrollbar-thumb);
+  border-radius: var(--scrollbar-radius);
+  border: none;
+  box-shadow: none;
+}
+
+body *::-webkit-scrollbar-thumb:hover {
+  background-color: var(--scrollbar-thumb-hover);
+}
+
+body *::-webkit-scrollbar-thumb:active {
+  background-color: var(--scrollbar-thumb-active);
+}
+
+body *::-webkit-scrollbar-button,
+body *::-webkit-scrollbar-corner {
+  display: none;
+  width: 0;
+  height: 0;
+  background: transparent;
+}
+
+/* 移动端横向分类/章节导航细轨（3px，保留触摸滑动） */
+.dossier-mobile-nav::-webkit-scrollbar,
+.subject-mobile-toc::-webkit-scrollbar {
+  height: var(--scrollbar-size-strip);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  html,
+  body * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  .article-layout__right:hover,
+  .search-panel__results:hover,
+  .article-prose pre:hover,
+  .article-prose .table-scroll:hover {
+    scrollbar-color: var(--scrollbar-thumb-hover) var(--scrollbar-track);
+  }
 }
 
 /* 主内容网格容器 */
