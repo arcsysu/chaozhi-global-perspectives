@@ -74,13 +74,24 @@
   scroll-margin-top: 4.5rem;
 }
 
-/* ── 段落（瑞士齐左现代排印） ── */
+/* ── 段落（文章正文默认首行自动缩进两格；其他嵌入区保持齐左） ── */
 .article-prose > p {
   margin-top: 0;
   margin-bottom: 1.3rem;
   text-indent: 0;
   text-align: left;
   line-height: 1.88;
+}
+
+.v4-article-shell .article-prose > p {
+  text-indent: 2em;
+}
+
+/* 独立图片段落、手工图注与参考资料段落不缩进 */
+.v4-article-shell .article-prose > p:has(> img:only-child),
+.v4-article-shell .article-prose > p.article-caption-p,
+.v4-article-shell .article-prose > p.article-ref-p {
+  text-indent: 0;
 }
 
 .article-prose > p:last-child {

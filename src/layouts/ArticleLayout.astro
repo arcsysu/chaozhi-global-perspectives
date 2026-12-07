@@ -259,9 +259,9 @@ const isDemo = meta.isDemo ?? false;
 <script>
   /**
    * 学术正文 DOM 增强（兼容 ClientRouter astro:page-load）：
-   * 1. 规整段首偶发全角空格（\u3000），保持统一的齐左现代排印（不改动源 Markdown）
-   * 2. 将带有效 title/alt 的科学配图转换为编号学术图注 <figure><figcaption>FIG. 01 ...</figcaption></figure>
-   * 3. 识别文末参考资料列表（兼容全部既有标题变体），赋予学术书目样式并将裸 URL 转为可点击外链
+   * 1. 剥离段首手工全角空格（\u3000）与空白，统一交由 CSS text-indent: 2em 自动空两格（避免重复缩进，不改动源 Markdown）
+   * 2. 将带有效 title/alt 的科学配图转换为编号学术图注 <figure><figcaption>FIG. 01 ...</figcaption></figure>，并识别手工「图：」说明段免缩进
+   * 3. 识别文末参考资料列表与纯段落条目（兼容全部既有标题变体），赋予学术书目样式并将裸 URL 转为可点击外链
    * 4. 为大表格自动包裹 .table-wrapper 防止窄屏溢出
    */
   function enhanceArticleBody() {
@@ -269,11 +269,29 @@ const isDemo = meta.isDemo ?? false;
     if (!body || body.dataset.v4Enhanced === 'true') return;
     body.dataset.v4Enhanced = 'true';
 
-    // 1. 规整直接段落首部的全角缩进空格
+    // 1. 剥离直接段落首部的手工全角空格/空白，统一由 CSS text-indent: 2em 自动空两格
     body.querySelectorAll<HTMLParagraphElement>(':scope > p').forEach((p) => {
-      const first = p.firstChild;
-      if (first && first.nodeType === Node.TEXT_NODE && first.textContent) {
-        first.textContent = first.textContent.replace(/^[\u3000\s]+/, '');
+      let node: ChildNode | null = p.firstChild;
+      while (node) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          if (node.textContent) {
+            node.textContent = node.textContent.replace(/^[\u3000\s]+/, '');
+            if (node.textContent.length > 0) break;
+          }
+          node = node.nextSibling;
+        } else if (node.nodeType === Node.ELEMENT_NODE) {
+          const el = node as Element;
+          if (el.tagName === 'IMG') break;
+          node = el.firstChild;
+        } else {
+          break;
+        }
+      }
+
+      // 识别正文内手工「图：...」图注段落，避免错误缩进
+      const plainText = (p.textContent || '').trim();
+      if (/^图\s*[：:]/.test(plainText)) {
+        p.classList.add('article-caption-p');
       }
     });
 
@@ -353,6 +371,15 @@ const isDemo = meta.isDemo ?? false;
               li.appendChild(document.createTextNode(text.slice(idx + doi.length)));
             }
           });
+        } else {
+          // 兼容以纯段落 [1] ... 排版的参考资料条目（免首行缩进）
+          let sib: Element | null = next;
+          while (sib && sib.tagName === 'P') {
+            if (/^\[\d+\]/.test((sib.textContent || '').trim())) {
+              sib.classList.add('article-ref-p');
+            }
+            sib = sib.nextElementSibling;
+          }
         }
       }
     });
