@@ -1,17 +1,7 @@
 ---
 /**
- * Demo 文章预览详情页 (/demo/[id]/)
- *
- * 仅开发环境生成预览页面；生产构建时 getStaticPaths 返回空数组，
- * 不生成任何 /demo/ 路由页面，确保内部报告不外泄。
- *
- * 复用 ArticleLayout 布局，与公开文章详情页保持一致的阅读体验。
- * 通过 getDemoArticleById 读取 Demo 文章（生产环境返回 null）。
- *
- * 双重隔离保障：
- * 1. content.config.ts 中 demo Collection 在生产 pattern 为空，不加载任何文件。
- * 2. 本路由 getStaticPaths 在生产返回空数组，不生成页面。
- * 3. .gitignore 排除 _demo/ 目录，不提交到公开仓库。
+ * Demo 文章预览详情页 (/demo/[id]/) — V4 Editorial Fusion
+ * 仅开发环境生成，与公开文章详情页共享 V4 融合版 ArticleLayout。
  */
 import { render } from 'astro:content';
 import ArticleLayout from '@/layouts/ArticleLayout.astro';
@@ -20,15 +10,17 @@ import {
   flattenTags,
   getDemoArticleMetas,
   getDemoArticleById,
+  getAdjacentDemoArticles,
   getDemoNextArticle,
 } from '@/utils/articles';
+import {
+  estimateReadingMinutes,
+  formatDateDot,
+  getInstitutionCredit,
+  getPrimaryArticleDomain,
+} from '@/utils/article-meta';
 import { withBase } from '@/utils/site';
 
-/**
- * 预生成 Demo 预览页面。
- * 生产构建（import.meta.env.PROD）返回空数组，不生成任何页面。
- * 开发环境返回全部 Demo 文章的路径。
- */
 export async function getStaticPaths() {
   if (import.meta.env.PROD) {
     return [];
@@ -46,7 +38,6 @@ interface Props {
 
 const { id } = Astro.props;
 
-// 生产环境不应到达此处（getStaticPaths 返回空），防御性处理
 if (import.meta.env.PROD) {
   return Astro.redirect('/404');
 }
@@ -56,30 +47,18 @@ if (!entry) {
   return Astro.redirect('/404');
 }
 
-// 渲染 Markdown 正文，同时获取 headings 数据（用于自动目录）
 const { Content, headings } = await render(entry);
 const data = entry.data;
-
-// 获取下一篇导航（Demo 独立集合循环，不链接到生产文章集合）
-const next = await getDemoNextArticle(id);
-
-/**
- * 格式化 ISO 时间为中文显示（本地时区）。
- */
-function formatTime(iso: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
-}
+const { prev, next: adjNext } = await getAdjacentDemoArticles(id);
+const next = adjNext ?? (await getDemoNextArticle(id));
 
 const sourceTime =
   data.articleSource === 'agent'
     ? (data.generatedAt as Date | undefined)?.toISOString() ?? ''
     : (data.curatedAt as Date | undefined)?.toISOString() ?? '';
 
-const publishedAtIso =
-  (data.publishedAt as Date | undefined)?.toISOString() ?? null;
+const publishedAtIso = (data.publishedAt as Date | undefined)?.toISOString() ?? null;
+const eventDateIso = (data.eventDate as Date | undefined)?.toISOString() ?? null;
 
 const meta: ArticleHeadMeta = {
   title: data.title,
@@ -87,10 +66,18 @@ const meta: ArticleHeadMeta = {
   tags: flattenTags(data.tags),
   articleSource: data.articleSource,
   agent: data.agent,
-  sourceTimeLabel: formatTime(sourceTime),
+  sourceTimeLabel: formatDateDot(sourceTime),
   sourceTimeIso: sourceTime,
-  publishedAtLabel: publishedAtIso ? formatTime(publishedAtIso) : null,
+  publishedAtLabel: publishedAtIso ? formatDateDot(publishedAtIso) : null,
   publishedAtIso,
+  eventDateLabel: eventDateIso ? formatDateDot(eventDateIso) : null,
+  readingMinutes: estimateReadingMinutes(entry.body ?? ''),
+  primaryDomain: getPrimaryArticleDomain({
+    title: data.title,
+    summary: data.summary,
+    tags: data.tags,
+  }),
+  institutionCredit: getInstitutionCredit(data.tags, 3),
   isDemo: true,
 };
 ---
@@ -100,7 +87,8 @@ const meta: ArticleHeadMeta = {
   headings={headings}
   markdownBody={entry.body ?? ''}
   backHref={withBase('/')}
-  backLabel="返回"
+  backLabel="返回上一页"
+  prev={prev}
   next={next}
   linkPrefix="/demo/"
 >

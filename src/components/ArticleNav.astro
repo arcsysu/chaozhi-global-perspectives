@@ -1,6 +1,7 @@
 ---
 /**
- * 文章底部下一篇导航 (ArticleNav) — Scientific Editorial
+ * 文章底部上下文导航 (ArticleNav.astro — V4 Editorial Fusion)
+ * 迁移自 V2 双栏瑞士建筑导轨，协调融入 V1 暖纸与朱砂红体系。
  */
 import { withBase } from '@/utils/site';
 
@@ -18,6 +19,7 @@ interface Props {
 }
 
 const {
+  prev = null,
   next,
   linkPrefix,
   isDemo = false,
@@ -29,85 +31,127 @@ function buildHref(id: string): string {
 }
 ---
 
-{
-  next ? (
-    <nav class="article-nav" aria-label={isDemo ? 'Demo 下一篇文章' : '下一篇文章'}>
-      <a href={buildHref(next.id)} class="article-nav__link">
-        <div class="article-nav__meta">
-          <span class="article-nav__kicker">NEXT DISPATCH / 继续阅读</span>
-          <span class="article-nav__title" title={next.title}>{next.title}</span>
+<nav class="article-nav" aria-label={isDemo ? 'Demo 上下篇导航' : '上下篇导航'}>
+  {
+    prev || next ? (
+      <div class="article-nav__grid">
+        <div class="article-nav__cell">
+          {prev ? (
+            <a href={buildHref(prev.id)} class="article-nav__link">
+              <span class="article-nav__label v4-mono">← PREVIOUS / 较早观察</span>
+              <span class="article-nav__title">{prev.title}</span>
+            </a>
+          ) : (
+            <a href={fallbackHref} class="article-nav__link">
+              <span class="article-nav__label v4-mono">← ARCHIVE / 返回目录</span>
+              <span class="article-nav__title">返回全部观察档案</span>
+            </a>
+          )}
         </div>
-        <span class="article-nav__arrow" aria-hidden="true">→</span>
-      </a>
-    </nav>
-  ) : (
-    <nav class="article-nav" aria-label="返回文章列表">
-      <a href={fallbackHref} class="article-nav__link">
-        <div class="article-nav__meta">
-          <span class="article-nav__kicker">RETURN / 返回</span>
-          <span class="article-nav__title">返回首页浏览更多前沿观察</span>
+
+        <div class="article-nav__cell article-nav__cell--right">
+          {next ? (
+            <a href={buildHref(next.id)} class="article-nav__link article-nav__link--right">
+              <span class="article-nav__label v4-mono">CONTINUE / 继续阅读 →</span>
+              <span class="article-nav__title">{next.title}</span>
+            </a>
+          ) : (
+            <a href={fallbackHref} class="article-nav__link article-nav__link--right">
+              <span class="article-nav__label v4-mono">INDEX / 返回首页 →</span>
+              <span class="article-nav__title">浏览最新前沿观察</span>
+            </a>
+          )}
         </div>
-        <span class="article-nav__arrow" aria-hidden="true">→</span>
+      </div>
+    ) : (
+      <a href={fallbackHref} class="article-nav__single">
+        <span class="article-nav__label v4-mono">INDEX / 返回文章列表</span>
+        <span class="article-nav__title">浏览全部观察档案 →</span>
       </a>
-    </nav>
-  )
-}
+    )
+  }
+</nav>
 
 <style>
+  .v4-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
   .article-nav {
-    margin-top: 3.5rem;
-    padding-top: 1.5rem;
-    border-top: 2px solid var(--color-border-strong);
+    margin-top: 3rem;
+    border-top: 2px solid var(--art-rule-strong, var(--color-heading));
+    border-bottom: 1px solid var(--art-border, var(--color-border));
   }
 
-  .article-nav__link {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 1.25rem;
-    padding: 1.25rem 0;
-    border-bottom: 1px solid var(--color-border);
-    text-decoration: none;
-    transition: background-color var(--transition-fast);
+  .article-nav__grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .article-nav__meta {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
+  .article-nav__cell {
     min-width: 0;
   }
 
-  .article-nav__kicker {
-    font-family: var(--font-mono);
+  .article-nav__cell--right {
+    border-left: 1px solid var(--art-border, var(--color-border));
+  }
+
+  .article-nav__link,
+  .article-nav__single {
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    padding: 1.5rem 1.25rem;
+    text-decoration: none;
+    height: 100%;
+    transition: background-color var(--transition-fast);
+  }
+
+  .article-nav__link--right {
+    text-align: right;
+  }
+
+  .article-nav__link:hover,
+  .article-nav__single:hover {
+    background-color: var(--art-surface-alt, var(--color-surface-alt));
+  }
+
+  .article-nav__label {
     font-size: 0.6875rem;
     letter-spacing: 0.12em;
-    color: var(--color-brand);
+    color: var(--art-accent, var(--color-brand));
   }
 
   .article-nav__title {
     font-family: var(--font-serif);
-    font-size: 1.15rem;
-    font-weight: 600;
-    color: var(--color-heading);
+    font-size: 1rem;
+    font-weight: var(--fw-bold);
     line-height: 1.4;
-    transition: color var(--transition-fast);
+    color: var(--color-heading);
+    text-wrap: balance;
   }
 
-  .article-nav__arrow {
-    font-family: var(--font-mono);
-    font-size: 1.25rem;
-    color: var(--color-text-subtle);
-    flex-shrink: 0;
-    transition: transform var(--transition-fast), color var(--transition-fast);
+  .article-nav__link:hover .article-nav__title {
+    color: var(--art-accent, var(--color-brand));
   }
 
-  .article-nav__link:hover .article-nav__title,
-  .article-nav__link:hover .article-nav__arrow {
-    color: var(--color-brand);
-  }
+  @media (max-width: 640px) {
+    .article-nav__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
 
-  .article-nav__link:hover .article-nav__arrow {
-    transform: translateX(4px);
+    .article-nav__cell--right {
+      border-left: none;
+      border-top: 1px solid var(--art-border, var(--color-border));
+    }
+
+    .article-nav__link--right {
+      text-align: left;
+    }
+
+    .article-nav__link {
+      padding: 1.15rem 0;
+    }
   }
 </style>

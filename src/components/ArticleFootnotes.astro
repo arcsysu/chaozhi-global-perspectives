@@ -1,13 +1,20 @@
 ---
 /**
- * 文章引用来源边注 (ArticleFootnotes) — Scientific Editorial
+ * 学术参考文献与资料来源边栏 (ArticleFootnotes.astro — V4 Editorial Fusion)
+ *
+ * 迁移自 V2 并扩展向后兼容：
+ * 1. 解析 `## 参考资料` / `## 主要参考资料` / `## 参考文献` / `## 参考来源` / `## 资料来源` / `## 延伸阅读`
+ *    章节中的编号/列表条目（支持 Markdown 链接、裸 URL 及 DOI）
+ * 2. 兼容解析 GFM 脚注定义（`[^1]: ...`）
+ *
+ * 全部源自文章真实 Markdown 内容，零虚构数据。
  */
-interface FootnoteEntry {
-  id: string;
+
+interface ReferenceEntry {
   number: string;
-  rawContent: string;
-  links: Array<{ text: string; url: string }>;
-  text: string;
+  label: string;
+  url: string | null;
+  domain: string | null;
 }
 
 interface Props {
@@ -16,56 +23,118 @@ interface Props {
 
 const { markdown } = Astro.props;
 
-function extractFootnotes(md: string): FootnoteEntry[] {
-  if (!md) return [];
-  const footnotes: FootnoteEntry[] = [];
-  const regex = /^\[\^([^\]]+)\]:\s*(.+)$/gm;
-  let match: RegExpExecArray | null;
-  while ((match = regex.exec(md)) !== null) {
-    const id = match[1];
-    const rawContent = match[2].trim();
-    const links: Array<{ text: string; url: string }> = [];
-    const linkRegex = /\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
-    let linkMatch: RegExpExecArray | null;
-    while ((linkMatch = linkRegex.exec(rawContent)) !== null) {
-      links.push({ text: linkMatch[1], url: linkMatch[2] });
-    }
-    const text = rawContent.replace(linkRegex, '').trim();
-    footnotes.push({ id, number: id, rawContent, links, text });
+function getHostname(url: string): string | null {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    return null;
   }
-  footnotes.sort((a, b) => {
-    const na = parseInt(a.id, 10);
-    const nb = parseInt(b.id, 10);
-    if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
-    return a.id.localeCompare(b.id);
-  });
-  return footnotes;
 }
 
-const footnotes = extractFootnotes(markdown);
+function extractReferences(md: string): ReferenceEntry[] {
+  if (!md) return [];
+  const results: ReferenceEntry[] = [];
+
+  // 1. 解析文末参考资料章节（兼容所有既有与规范约定的标题变体）
+  const refSectionMatch = md.match(
+    /(?:^|\n)##\s*(?:主要参考资料|参考资料|参考文献|参考来源|资料来源|延伸阅读)\s*\n([\s\S]*?)(?=\n##\s|$)/,
+  );
+  if (refSectionMatch) {
+    const lines = refSectionMatch[1].split('\n');
+    let autoIdx = 1;
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || !/^[-*\d[]/.test(line)) continue;
+      const cleaned = line.replace(/^[-*]\s*/, '').replace(/^\d+\.\s*/, '');
+      const numMatch = cleaned.match(/^\[(\d+)\]\s*(.+)$/);
+      const number = numMatch ? numMatch[1] : String(autoIdx);
+      const body = numMatch ? numMatch[2].trim() : cleaned;
+      autoIdx++;
+
+      const mdLink = body.match(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/);
+      const bareUrl = body.match(/https?:\/\/[^\s)）>,，。]+/);
+      const doiMatch = body.match(/DOI:\s*([^\s,，。]+)/i);
+      const url = mdLink
+        ? mdLink[2]
+        : bareUrl
+          ? bareUrl[0]
+          : doiMatch
+            ? `https://doi.org/${doiMatch[1]}`
+            : null;
+
+      let label = body
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1')
+        .replace(/https?:\/\/[^\s)）>,，。]+/g, '')
+        .replace(/[，,、；;:\s]+$/, '')
+        .trim();
+
+      if (!label && url) label = getHostname(url) ?? url;
+      if (label || url) {
+        results.push({
+          number,
+          label,
+          url,
+          domain:
+            doiMatch && !mdLink && !bareUrl
+              ? `doi:${doiMatch[1]}`
+              : url
+                ? getHostname(url)
+                : null,
+        });
+      }
+    }
+  }
+
+  // 2. 若未解析到参考资料章节，尝试解析 GFM [^id]: 脚注
+  if (results.length === 0) {
+    const regex = /^\[\^([^\]]+)\]:\s*(.+)$/gm;
+    let match: RegExpExecArray | null;
+    while ((match = regex.exec(md)) !== null) {
+      const number = match[1];
+      const raw = match[2].trim();
+      const mdLink = raw.match(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/);
+      const bareUrl = raw.match(/https?:\/\/[^\s)）>,，。]+/);
+      const url = mdLink ? mdLink[2] : bareUrl ? bareUrl[0] : null;
+      const label = raw
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '$1')
+        .replace(/https?:\/\/[^\s)）>,，。]+/g, '')
+        .trim();
+      results.push({
+        number,
+        label: label || (url ? getHostname(url) ?? url : raw),
+        url,
+        domain: url ? getHostname(url) : null,
+      });
+    }
+  }
+
+  return results;
+}
+
+const references = extractReferences(markdown);
 ---
 
 {
-  footnotes.length > 0 && (
-    <aside class="article-sources" aria-label="引用来源">
-      <h2 class="article-sources__title">REFERENCES / 引用来源</h2>
-      <ol class="article-sources__list">
-        {footnotes.map((fn) => (
-          <li class="article-sources__item" id={`source-${fn.id}`}>
-            <span class="article-sources__number">[{fn.number}]</span>
-            <div class="article-sources__content">
-              {fn.text && <p class="article-sources__text">{fn.text}</p>}
-              {fn.links.map((link) => (
+  references.length > 0 && (
+    <aside class="article-refs" aria-label="原始资料与参考来源">
+      <h2 class="article-refs__title v4-mono">REFERENCES / 原始来源 ({references.length})</h2>
+      <ol class="article-refs__list">
+        {references.map((ref) => (
+          <li class="article-refs__item">
+            <span class="article-refs__num v4-mono">[{ref.number}]</span>
+            <div class="article-refs__body">
+              <p class="article-refs__label">{ref.label}</p>
+              {ref.url && (
                 <a
-                  href={link.url}
-                  class="article-sources__link"
+                  href={ref.url}
+                  class="article-refs__link v4-mono"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  <span class="article-sources__link-text">{link.text || link.url}</span>
+                  <span>{ref.domain || '原始链接'}</span>
                   <span aria-hidden="true">↗</span>
                 </a>
-              ))}
+              )}
             </div>
           </li>
         ))}
@@ -75,69 +144,80 @@ const footnotes = extractFootnotes(markdown);
 }
 
 <style>
-  .article-sources {
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--color-border);
-  }
-
-  .article-sources__title {
-    margin: 0 0 0.85rem;
+  .v4-mono {
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    color: var(--color-text-subtle);
+    font-variant-numeric: tabular-nums;
   }
 
-  .article-sources__list {
+  .article-refs {
+    border-top: 2px solid var(--art-rule-strong, var(--color-heading));
+    padding-top: 0.875rem;
+  }
+
+  .article-refs__title {
+    font-size: 0.6875rem;
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.12em;
+    color: var(--art-rule-strong, var(--color-heading));
+    margin: 0 0 0.875rem;
+  }
+
+  .article-refs__list {
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 0.75rem;
   }
 
-  .article-sources__item {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+  .article-refs__item {
+    display: flex;
     gap: 0.5rem;
-    padding: 0.65rem 0.75rem;
-    background-color: var(--color-surface-alt);
-    border-left: 2px solid var(--color-border-strong);
-  }
-
-  .article-sources__number {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    font-weight: 500;
-    color: var(--color-brand);
-  }
-
-  .article-sources__content {
-    min-width: 0;
-  }
-
-  .article-sources__text {
-    font-size: 0.75rem;
-    color: var(--color-text);
-    line-height: 1.55;
-    margin: 0 0 0.25rem;
-  }
-
-  .article-sources__link {
-    display: inline-flex;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--art-border-subtle, var(--color-border));
     align-items: baseline;
-    gap: 0.25rem;
-    font-size: 0.75rem;
-    color: var(--color-brand);
-    text-decoration: none;
-    word-break: break-word;
-    line-height: 1.45;
   }
 
-  .article-sources__link:hover {
-    color: var(--color-brand-strong);
+  .article-refs__item:last-child {
+    border-bottom: none;
+  }
+
+  .article-refs__num {
+    flex-shrink: 0;
+    font-size: 0.6875rem;
+    color: var(--art-accent, var(--color-brand));
+    font-weight: var(--fw-medium);
+  }
+
+  .article-refs__body {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .article-refs__label {
+    margin: 0;
+    font-size: 0.76rem;
+    line-height: 1.55;
+    color: var(--art-text-secondary, var(--color-text));
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .article-refs__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.35rem;
+    font-size: 0.6875rem;
+    color: var(--art-accent, var(--color-brand));
+    text-decoration: none;
+  }
+
+  .article-refs__link:hover {
+    color: var(--art-rule-strong, var(--color-heading));
     text-decoration: underline;
+    text-underline-offset: 2px;
   }
 </style>

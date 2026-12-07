@@ -1,15 +1,16 @@
 ---
 /**
- * 复制文章链接按钮 (CopyLinkButton) — Scientific Editorial
+ * 复制文章链接按钮 (CopyLinkButton.astro — V4 Editorial Fusion)
+ * 迁移自 V2 瑞士极简线条工具按钮，融入 V1 暖纸与深墨体系，支持 ClientRouter 导航后自动重新绑定。
  */
 ---
 
 <div class="copy-link">
   <button
     type="button"
-    class="copy-link__btn"
+    class="copy-link__btn v4-mono"
     id="copy-link-btn"
-    aria-label="分享本文"
+    aria-label="复制本文链接"
     title="复制本文链接"
   >
     <svg
@@ -19,17 +20,16 @@
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.75"
-      stroke-linecap="round"
-      stroke-linejoin="round"
+      stroke-width="2"
+      stroke-linecap="square"
       aria-hidden="true"
     >
       <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
       <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
     </svg>
-    <span class="copy-link__label">复制文章链接</span>
+    <span>COPY LINK / 复制链接</span>
   </button>
-  <span class="copy-link__feedback" id="copy-link-feedback" role="status" aria-live="polite"></span>
+  <span class="copy-link__feedback v4-mono" id="copy-link-feedback" role="status" aria-live="polite"></span>
 </div>
 
 <script>
@@ -42,26 +42,26 @@
     btn.addEventListener('click', async () => {
       const url = window.location.href;
       try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
+        if (navigator.clipboard?.writeText) {
           await navigator.clipboard.writeText(url);
         } else {
-          const textarea = document.createElement('textarea');
-          textarea.value = url;
-          textarea.style.position = 'fixed';
-          textarea.style.opacity = '0';
-          document.body.appendChild(textarea);
-          textarea.select();
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
           document.execCommand('copy');
-          document.body.removeChild(textarea);
+          document.body.removeChild(ta);
         }
         if (feedback) {
-          feedback.textContent = '已复制链接';
+          feedback.textContent = '已复制当前链接';
           feedback.classList.add('is-visible');
           setTimeout(() => feedback.classList.remove('is-visible'), 2000);
         }
       } catch {
         if (feedback) {
-          feedback.textContent = '请手动复制地址栏链接';
+          feedback.textContent = '复制失败，请手动复制地址栏';
           feedback.classList.add('is-visible', 'is-error');
           setTimeout(() => feedback.classList.remove('is-visible', 'is-error'), 3000);
         }
@@ -73,44 +73,44 @@
 </script>
 
 <style>
+  .v4-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
   .copy-link {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 0.4rem;
+    gap: 0.45rem;
   }
 
   .copy-link__btn {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    padding: 0.45rem 0.85rem;
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.04em;
-    color: var(--color-heading);
-    background-color: transparent;
-    border: 1px solid var(--color-border);
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: var(--art-rule-strong, var(--color-heading));
+    background-color: var(--art-surface, var(--color-surface));
+    border: 1px solid var(--art-rule-strong, var(--color-heading));
     cursor: pointer;
-    transition:
-      color var(--transition-fast),
-      border-color var(--transition-fast),
-      background-color var(--transition-fast);
+    transition: background-color var(--transition-fast), color var(--transition-fast);
   }
 
   .copy-link__btn:hover {
-    color: var(--color-brand);
-    border-color: var(--color-brand);
-    background-color: var(--color-brand-soft);
+    background-color: var(--art-rule-strong, var(--color-heading));
+    color: var(--color-text-invert);
   }
 
   .copy-link__feedback {
-    font-family: var(--font-mono);
     font-size: 0.7rem;
-    color: var(--color-brand);
+    color: var(--art-accent, var(--color-brand));
+    min-height: 1.1em;
     opacity: 0;
     transition: opacity var(--transition-fast);
-    pointer-events: none;
   }
 
   .copy-link__feedback.is-visible {
@@ -118,6 +118,6 @@
   }
 
   .copy-link__feedback.is-error {
-    color: #922a1d;
+    color: var(--color-brand-strong);
   }
 </style>

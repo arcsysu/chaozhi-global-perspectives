@@ -1,6 +1,7 @@
 ---
 /**
- * 文章自动章节目录 (ArticleTOC) — Scientific Editorial
+ * 学术章节目录 (ArticleTOC.astro — V4 Editorial Fusion)
+ * 迁移自 V2 编号式瑞士大纲，滚动自动高亮当前章节，色彩融入 V1 墨黑与朱砂红体系。
  */
 export interface Heading {
   depth: number;
@@ -14,17 +15,23 @@ interface Props {
 
 const { headings } = Astro.props;
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
+let h2Counter = 0;
+const numberedHeadings = tocHeadings.map((h) => {
+  if (h.depth === 2) h2Counter += 1;
+  return { ...h, num: h.depth === 2 ? String(h2Counter).padStart(2, '0') : '' };
+});
 ---
 
 {
-  tocHeadings.length >= 2 && (
+  numberedHeadings.length >= 2 && (
     <nav class="article-toc" aria-label="章节目录">
-      <h2 class="article-toc__title">CONTENTS / 目录</h2>
+      <h2 class="article-toc__title v4-mono">CONTENTS / 目录</h2>
       <ul class="article-toc__list" id="article-toc-list">
-        {tocHeadings.map((h) => (
+        {numberedHeadings.map((h) => (
           <li class:list={['article-toc__item', { 'article-toc__item--h3': h.depth === 3 }]}>
             <a href={`#${h.slug}`} class="article-toc__link" data-toc-slug={h.slug}>
-              {h.text}
+              {h.num && <span class="article-toc__num v4-mono">{h.num}</span>}
+              <span class="article-toc__text">{h.text}</span>
             </a>
           </li>
         ))}
@@ -34,11 +41,11 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 }
 
 <script>
-  let tocObserver: IntersectionObserver | null = null;
+  let tocCleanup: (() => void) | null = null;
 
   function initArticleTOC(): void {
-    tocObserver?.disconnect();
-    tocObserver = null;
+    tocCleanup?.();
+    tocCleanup = null;
 
     const tocLinks = document.querySelectorAll<HTMLAnchorElement>('.article-toc__link');
     if (tocLinks.length === 0) return;
@@ -56,94 +63,120 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
     if (headingsToObserve.length === 0) return;
 
     let activeLink: HTMLAnchorElement | null = null;
+    let ticking = false;
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        let topMost: { el: HTMLElement; top: number } | null = null;
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const top = entry.boundingClientRect.top;
-            if (!topMost || top < topMost.top) {
-              topMost = { el: entry.target as HTMLElement, top };
-            }
-          }
-        }
-        if (topMost) {
-          const link = headingMap.get(topMost.el.id);
-          if (link && link !== activeLink) {
-            activeLink?.classList.remove('is-active');
-            link.classList.add('is-active');
-            activeLink = link;
-          }
-        }
-      },
-      { rootMargin: '-90px 0px -70% 0px', threshold: 0 },
-    );
+    const setActive = (link: HTMLAnchorElement | null) => {
+      if (link === activeLink) return;
+      activeLink?.classList.remove('is-active');
+      link?.classList.add('is-active');
+      activeLink = link;
+    };
 
-    headingsToObserve.forEach((el) => observer.observe(el));
-    tocObserver = observer;
+    const updateActiveHeading = () => {
+      ticking = false;
+      const threshold = 136;
+      let current: HTMLElement = headingsToObserve[0];
+      for (const el of headingsToObserve) {
+        if (el.getBoundingClientRect().top <= threshold) {
+          current = el;
+        } else {
+          break;
+        }
+      }
+      setActive(headingMap.get(current.id) ?? null);
+    };
+
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateActiveHeading);
+      }
+    };
+
+    updateActiveHeading();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+
+    tocCleanup = () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }
 
   document.addEventListener('astro:before-swap', () => {
-    tocObserver?.disconnect();
-    tocObserver = null;
+    tocCleanup?.();
+    tocCleanup = null;
   });
 
   document.addEventListener('astro:page-load', initArticleTOC);
 </script>
 
 <style>
+  .v4-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
   .article-toc {
-    padding-top: 0.5rem;
+    border-top: 2px solid var(--art-rule-strong, var(--color-heading));
+    padding-top: 0.875rem;
   }
 
   .article-toc__title {
-    margin: 0 0 0.85rem;
-    font-family: var(--font-mono);
     font-size: 0.6875rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    color: var(--color-text-subtle);
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.14em;
+    color: var(--art-rule-strong, var(--color-heading));
+    margin: 0 0 0.875rem;
   }
 
   .article-toc__list {
     list-style: none;
     margin: 0;
     padding: 0;
-    border-left: 1px solid var(--color-border);
+    border-left: 1px solid var(--art-border, var(--color-border));
   }
 
   .article-toc__item {
     margin: 0;
   }
 
-  .article-toc__item--h3 {
-    padding-left: 0.85rem;
-  }
-
   .article-toc__link {
-    display: block;
-    padding: 0.35rem 0.75rem;
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.45rem 0 0.45rem 0.75rem;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
     font-size: 0.8125rem;
-    line-height: 1.5;
+    line-height: 1.45;
     color: var(--color-text-muted);
     text-decoration: none;
-    border-left: 2px solid transparent;
-    margin-left: -1.5px;
     transition: color var(--transition-fast), border-color var(--transition-fast);
   }
 
   .article-toc__item--h3 .article-toc__link {
-    font-size: 0.75rem;
+    padding-left: 1.5rem;
+    font-size: 0.76rem;
+  }
+
+  .article-toc__num {
+    font-size: 0.6875rem;
+    color: var(--art-text-faint, var(--color-text-subtle));
+    flex-shrink: 0;
   }
 
   .article-toc__link:hover {
-    color: var(--color-heading);
+    color: var(--art-rule-strong, var(--color-heading));
   }
 
   .article-toc__link.is-active {
-    color: var(--color-brand);
-    font-weight: 500;
-    border-left-color: var(--color-brand);
+    color: var(--art-rule-strong, var(--color-heading));
+    font-weight: var(--fw-semibold);
+    border-left-color: var(--art-accent, var(--color-brand));
+  }
+
+  .article-toc__link.is-active .article-toc__num {
+    color: var(--art-accent, var(--color-brand));
   }
 </style>

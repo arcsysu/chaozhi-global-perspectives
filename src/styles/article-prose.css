@@ -1,68 +1,85 @@
 /**
- * 超智全球视野 — 长文科学杂志排版样式 (article-prose.css)
+ * 超智全球视野 V4 — Editorial Fusion 文章正文排版 (article-prose.css)
  *
- * 面向深度科技与科学观察的长文阅读体验：
- * - 中文清晰现代无衬线/衬线平衡，行距 1.88，舒适墨黑 #262624
- * - 标题采用思源宋体（Noto Serif SC），清晰建立章节节奏
- * - 图注、引用块、数据表格、深墨绿代码块、数学上下标与脚注完整精修
+ * 完整忠实保留 V2 Academic Modernism 的学术正文排版结构与阅读尺度：
+ * - 衬线长文阅读字体（Noto Serif SC / Source Han Serif SC / Noto Serif CJK SC），16px–17px，行高 1.88
+ * - 瑞士齐左现代排印（由脚本自动规整正文偶发全角缩进）
+ * - 学术编号图注（figure / figcaption + FIG. 01）、三线表风格表格、清晰深色代码块、数学符号与参考资料书目
+ * - 色彩变量作用域限定于 .article-prose / .v4-article-shell，自然融入 V1 暖白纸面、深墨黑与朱砂红品牌体系，
+ *   绝不污染首页及全站其他页面。
  */
 
 .article-prose {
-  font-family: var(--font-sans);
-  font-size: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  font-family: var(--font-serif);
+  font-size: clamp(16px, 0.96rem + 0.18vw, 17px);
   line-height: 1.88;
-  color: #262624;
-  letter-spacing: 0.012em;
+  color: var(--color-text);
+  letter-spacing: 0.008em;
   word-wrap: break-word;
   overflow-wrap: break-word;
+  text-rendering: optimizeLegibility;
 }
 
+/* ── 章节标题层级 ── */
 .article-prose h1 {
   font-family: var(--font-serif);
-  font-size: clamp(1.45rem, 2.2vw, 1.9rem);
-  font-weight: 700;
-  line-height: 1.3;
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  font-weight: var(--fw-bold);
+  line-height: 1.25;
   color: var(--color-heading);
   margin-top: 2.75rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.125rem;
+  scroll-margin-top: 4.5rem;
 }
 
 .article-prose h2 {
   font-family: var(--font-serif);
-  font-size: clamp(1.3rem, 1.8vw, 1.55rem);
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: clamp(1.25rem, 1.5vw, 1.45rem);
+  font-weight: var(--fw-bold);
+  line-height: 1.32;
   color: var(--color-heading);
   margin-top: 2.75rem;
   margin-bottom: 1rem;
-  padding-bottom: 0.55rem;
-  border-bottom: 1px solid var(--color-border);
-  scroll-margin-top: calc(var(--height-header, 3.5rem) + 1.5rem);
+  padding-top: 1.125rem;
+  border-top: 1px solid var(--art-border, var(--color-border));
+  scroll-margin-top: 4.5rem;
+}
+
+.article-prose h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 
 .article-prose h3 {
-  font-family: var(--font-serif);
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.42;
-  color: var(--color-heading);
+  font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  font-weight: var(--fw-semibold);
+  line-height: 1.45;
+  color: var(--art-rule-strong, var(--color-heading));
   margin-top: 2rem;
   margin-bottom: 0.75rem;
-  scroll-margin-top: calc(var(--height-header, 3.5rem) + 1.5rem);
+  scroll-margin-top: 4.5rem;
 }
 
-.article-prose h4 {
-  font-family: var(--font-serif);
-  font-size: 1.025rem;
-  font-weight: 600;
+.article-prose h4,
+.article-prose h5,
+.article-prose h6 {
+  font-family: var(--font-sans);
+  font-size: 0.9375rem;
+  font-weight: var(--fw-semibold);
   color: var(--color-heading);
   margin-top: 1.5rem;
   margin-bottom: 0.5rem;
+  scroll-margin-top: 4.5rem;
 }
 
+/* ── 段落（瑞士齐左现代排印） ── */
 .article-prose > p {
   margin-top: 0;
-  margin-bottom: 1.35rem;
+  margin-bottom: 1.3rem;
+  text-indent: 0;
+  text-align: left;
   line-height: 1.88;
 }
 
@@ -70,31 +87,31 @@
   margin-bottom: 0;
 }
 
-/* 引用块：暖纸底 + 朱砂红左压线 */
+/* ── 引用块（V2 学术结构 + V1 暖纸与深墨协调） ── */
 .article-prose blockquote {
-  margin: 1.85rem 0;
-  padding: 1rem 1.35rem;
-  border-left: 2.5px solid var(--color-brand);
-  background-color: var(--color-surface-alt);
-  color: var(--color-text);
-  font-size: 0.96875rem;
+  margin: 1.75rem 0;
+  padding: 1rem 1.375rem;
+  border-left: 3px solid var(--art-rule-strong, var(--color-heading));
+  background-color: var(--art-surface-alt, var(--color-surface-alt));
+  color: var(--art-text-secondary, var(--color-text));
+  font-size: 0.96rem;
   line-height: 1.8;
 }
 
 .article-prose blockquote p {
-  margin: 0;
+  margin-bottom: 0.65rem;
 }
 
-.article-prose blockquote p + p {
-  margin-top: 0.65rem;
+.article-prose blockquote p:last-child {
+  margin-bottom: 0;
 }
 
-/* 列表 */
+/* ── 列表与参考资料 ── */
 .article-prose ul,
 .article-prose ol {
   margin: 1.15rem 0 1.4rem;
-  padding-left: 1.6rem;
-  line-height: 1.82;
+  padding-left: 1.5rem;
+  line-height: 1.8;
 }
 
 .article-prose ul {
@@ -109,45 +126,70 @@
   margin-bottom: 0.45rem;
 }
 
-.article-prose li::marker {
-  color: var(--color-brand);
+.article-prose li:last-child {
+  margin-bottom: 0;
 }
 
-/* 链接 */
+.article-prose li::marker {
+  color: var(--art-accent, var(--color-brand));
+}
+
+/* 文末参考资料列表降调为紧凑学术书目格式（同时兼容 ul 与 ol） */
+.article-prose ul.article-refs-list,
+.article-prose ol.article-refs-list {
+  list-style: none;
+  padding-left: 0;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--art-text-secondary, var(--color-text-muted));
+  border-top: 1px solid var(--art-border-subtle, var(--color-border));
+}
+
+.article-prose ul.article-refs-list li,
+.article-prose ol.article-refs-list li {
+  padding: 0.65rem 0;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--art-border-subtle, var(--color-border));
+  word-break: break-word;
+}
+
+/* ── 链接 ── */
 .article-prose a {
-  color: var(--color-brand);
+  color: var(--art-accent, var(--color-brand));
   text-decoration: underline;
-  text-decoration-color: rgba(182, 58, 43, 0.35);
+  text-decoration-color: var(--color-brand-border);
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
   transition: color var(--transition-fast), text-decoration-color var(--transition-fast);
 }
 
 .article-prose a:hover {
-  color: var(--color-brand-strong);
-  text-decoration-color: var(--color-brand-strong);
+  color: var(--art-rule-strong, var(--color-heading));
+  text-decoration-color: var(--art-rule-strong, var(--color-heading));
 }
 
-/* 行内代码 */
+/* ── 行内代码与代码块 ── */
 .article-prose code {
   font-family: var(--font-mono);
-  font-size: 0.86em;
-  padding: 0.14em 0.38em;
-  background-color: var(--color-surface-alt);
-  border: 1px solid var(--color-border);
-  color: var(--color-heading);
+  font-size: 0.85em;
+  padding: 0.14em 0.36em;
+  background-color: var(--art-surface-alt, var(--color-surface-alt));
+  border: 1px solid var(--art-border-subtle, var(--color-border));
+  border-radius: 2px;
+  color: var(--art-rule-strong, var(--color-heading));
   word-break: break-word;
 }
 
-/* 代码块：深墨绿专业质感 */
 .article-prose pre {
-  margin: 1.65rem 0;
-  padding: 1.15rem 1.35rem;
-  background-color: var(--color-deep);
-  border: 1px solid rgba(24, 37, 36, 0.2);
+  margin: 1.5rem 0;
+  padding: 1.125rem 1.375rem;
+  background-color: var(--color-deep, #182524);
+  border-left: 3px solid var(--art-accent, var(--color-brand));
+  border-radius: 0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  font-size: 0.85rem;
+  font-size: 0.84rem;
   line-height: 1.65;
 }
 
@@ -155,39 +197,60 @@
   background: none;
   border: none;
   padding: 0;
-  color: var(--color-deep-text);
+  color: #f0eee8;
   font-size: inherit;
   word-break: normal;
 }
 
-/* 图片与图注：出版物图版风格 */
+/* ── 科学影像与学术编号图注 (FIG. 01) ── */
 .article-prose img {
   max-width: 100%;
   height: auto;
-  margin: 1.85rem auto 0.65rem;
   display: block;
-  border: 1px solid rgba(24, 24, 24, 0.1);
+  margin: 1.75rem auto;
+  border-radius: 0;
+  border: 1px solid var(--art-border-subtle, var(--color-border));
+  background-color: var(--art-surface-alt, var(--color-surface-alt));
 }
 
 .article-prose figure {
   margin: 2rem 0;
-  padding-bottom: 0.85rem;
-  border-bottom: 1px solid var(--color-border);
+  padding: 0;
+  background: transparent;
 }
 
 .article-prose figure img {
-  margin: 0 auto 0.75rem;
+  margin: 0;
+  width: 100%;
+  border: 1px solid var(--art-border, var(--color-border));
 }
 
 .article-prose figcaption {
+  margin-top: 0.75rem;
+  padding-top: 0.625rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--art-border, var(--color-border));
   font-family: var(--font-sans);
   font-size: 0.8125rem;
+  line-height: 1.62;
   color: var(--color-text-muted);
-  line-height: 1.6;
   text-align: left;
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
 }
 
-/* 表格：学术出版物三线表气质 */
+.article-prose .fig-label {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.1em;
+  color: var(--art-rule-strong, var(--color-heading));
+  text-transform: uppercase;
+}
+
+/* ── 学术三线表风格表格 ── */
 .article-prose .table-wrapper {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -197,105 +260,118 @@
 .article-prose table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
-  line-height: 1.62;
-  min-width: 480px;
-  border-top: 2px solid var(--color-border-strong);
-  border-bottom: 2px solid var(--color-border-strong);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  min-width: 460px;
+  border-top: 2px solid var(--art-rule-strong, var(--color-heading));
+  border-bottom: 2px solid var(--art-rule-strong, var(--color-heading));
 }
 
 .article-prose th,
 .article-prose td {
-  padding: 0.7rem 0.9rem;
+  padding: 0.6875rem 0.875rem;
   text-align: left;
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--art-border, var(--color-border));
   vertical-align: top;
   word-break: break-word;
 }
 
 .article-prose th {
-  background-color: var(--color-surface-alt);
-  font-weight: 600;
-  color: var(--color-heading);
-  border-bottom: 1.5px solid var(--color-border-strong);
+  background-color: var(--art-surface-alt, var(--color-surface-alt));
+  font-weight: var(--fw-semibold);
+  color: var(--art-rule-strong, var(--color-heading));
+  border-bottom: 1px solid var(--art-rule-strong, var(--color-heading));
   white-space: nowrap;
 }
 
 .article-prose tbody tr:hover {
-  background-color: rgba(24, 24, 24, 0.025);
+  background-color: var(--art-surface-subtle, rgba(24, 24, 24, 0.025));
 }
 
-/* 分隔线 */
+/* ── 分隔线、脚注、数学符号与强调 ── */
 .article-prose hr {
   border: none;
-  border-top: 1px solid var(--color-border);
+  border-top: 1px solid var(--art-border, var(--color-border));
   margin: 2.25rem 0;
 }
 
-/* 脚注区 */
-.article-prose .footnotes {
-  margin-top: 3rem;
-  padding-top: 1.5rem;
-  border-top: 1.5px solid var(--color-border-strong);
+.article-prose .footnotes,
+.article-prose section[data-footnotes] {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 2px solid var(--art-rule-strong, var(--color-heading));
+  font-family: var(--font-sans);
   font-size: 0.84rem;
-  line-height: 1.75;
+  line-height: 1.68;
   color: var(--color-text-muted);
-}
-
-.article-prose .footnotes ol {
-  padding-left: 1.4rem;
-}
-
-.article-prose sup {
-  font-family: var(--font-mono);
-  font-size: 0.72em;
-  line-height: 0;
-  vertical-align: super;
-}
-
-.article-prose sup a {
-  text-decoration: none;
-  color: var(--color-brand);
-  font-weight: 500;
 }
 
 .article-prose strong,
 .article-prose b {
-  font-weight: 600;
+  font-weight: var(--fw-semibold);
   color: var(--color-heading);
 }
 
-.article-prose mark {
-  background-color: rgba(182, 58, 43, 0.14);
-  color: var(--color-heading);
-  padding: 0.05em 0.25em;
+.article-prose sup,
+.article-prose sub {
+  font-family: var(--font-mono);
+  font-size: 0.72em;
+  line-height: 0;
+}
+
+.article-prose sup {
+  vertical-align: super;
+  color: var(--art-accent, var(--color-brand));
+}
+
+.article-prose sup a {
+  text-decoration: none;
+  padding-inline: 0.12rem;
 }
 
 .article-prose sub {
-  font-size: 0.75em;
   vertical-align: sub;
+}
+
+.article-prose .math-display,
+.article-prose .katex-display {
+  margin: 1.5rem 0;
+  padding: 1rem 1.25rem;
+  background: var(--art-surface-alt, var(--color-surface-alt));
+  border-left: 2px solid var(--art-rule-strong, var(--color-heading));
+  font-family: var(--font-serif);
+  overflow-x: auto;
+  text-align: center;
 }
 
 .article-prose kbd {
   font-family: var(--font-mono);
-  font-size: 0.85em;
-  padding: 0.12em 0.4em;
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-border);
-  color: var(--color-heading);
+  font-size: 0.8em;
+  padding: 0.12em 0.38em;
+  background: var(--art-surface, var(--color-surface));
+  border: 1px solid var(--art-border, var(--color-border));
+  color: var(--art-rule-strong, var(--color-heading));
 }
 
 @media (max-width: 768px) {
   .article-prose {
-    font-size: 0.96875rem;
-    line-height: 1.85;
+    font-size: 16px;
+    line-height: 1.82;
   }
 
   .article-prose h2 {
     margin-top: 2.1rem;
+    font-size: 1.25rem;
   }
 
-  .article-prose blockquote {
-    padding: 0.75rem 1rem;
+  .article-prose figcaption {
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .article-prose pre {
+    padding: 0.875rem 1rem;
+    font-size: 0.8rem;
   }
 }

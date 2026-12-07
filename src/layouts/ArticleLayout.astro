@@ -1,11 +1,14 @@
 ---
 /**
- * 文章详情页布局 (ArticleLayout) — Scientific Editorial 长文阅读版式
+ * 文章详情页布局 (ArticleLayout.astro — V4 Editorial Fusion)
  *
- * 桌面三栏阅读秩序：
- * - 左栏：自动章节目录（ArticleTOC）
- * - 中栏：返回导航、朱砂红栏目小标、衬线大标题、等宽发布日期、导语摘要、精细标签、正文、下一篇导航
- * - 右栏：分享链接按钮、脚注引用来源边注（ArticleFootnotes）
+ * 融合原则：V1 网站外观、刊头、导航、页脚与暖白/墨黑/朱砂红品牌体系 × V2 学术文章阅读空间与排版设计。
+ * - 所有文章专属变量均限定于 .v4-article-shell 局部作用域，绝不污染 V1 首页与其他页面。
+ * - 完整忠实保留 V2 文章页结构：
+ *   1. 全宽建筑化文章刊头（返回导轨 + 领域面包屑 + 12 栏 8:3 标题/观察导语与元数据档案栏 + 2px 结构基准线）
+ *   2. 桌面三栏阅读网格（左固定编号目录 220px / 中 680px 最佳中文长文栏宽 / 右固定复制链接、标签与解析后的原始来源 260px）
+ *   3. 正文自动增强（规整段首全角空格、图片 alt/title 自动转 FIG. 01 学术编号图注、参考资料 URL 链接化、表格防溢出）
+ *   4. 文末瑞士上下篇导轨 + 3 栏相关观察延伸
  */
 import BaseLayout from './BaseLayout.astro';
 import ArticleTOC from '@/components/ArticleTOC.astro';
@@ -16,12 +19,13 @@ import ArticleNav from '@/components/ArticleNav.astro';
 import ArticleFootnotes from '@/components/ArticleFootnotes.astro';
 import '@/styles/article-prose.css';
 import { withBase } from '@/utils/site';
+import { formatDateDot, type ArticleDomainInfo } from '@/utils/article-meta';
+import type { ArticleMeta } from '@/utils/articles';
 
 export interface ArticleHeadMeta {
   title: string;
   summary: string;
   tags: string[];
-  rubric?: string;
   coverImage?: string | null;
   articleSource: 'agent' | 'curated';
   agent?: string;
@@ -29,6 +33,10 @@ export interface ArticleHeadMeta {
   sourceTimeIso: string;
   publishedAtLabel: string | null;
   publishedAtIso: string | null;
+  eventDateLabel?: string | null;
+  readingMinutes?: number;
+  primaryDomain?: ArticleDomainInfo | null;
+  institutionCredit?: string;
   isDemo?: boolean;
 }
 
@@ -45,6 +53,7 @@ interface Props {
   backLabel?: string;
   prev?: NavItem | null;
   next?: NavItem | null;
+  related?: ArticleMeta[];
   linkPrefix?: string;
 }
 
@@ -56,6 +65,7 @@ const {
   backLabel = '返回上一页',
   prev = null,
   next = null,
+  related = [],
   linkPrefix = '/articles/',
 } = Astro.props;
 
@@ -70,94 +80,258 @@ const isDemo = meta.isDemo ?? false;
 >
   <ReadingProgressBar title={meta.title} backHref={backHref} backLabel={backLabel} />
 
-  <div class="article-layout">
-    {/* 左栏：自动章节目录 */}
-    <aside class="article-layout__left" aria-label="章节目录">
-      <div class="article-meta-sidebar">
-        <ArticleTOC headings={headings} />
-      </div>
-    </aside>
+  <div class="v4-article-shell">
+    {/* ── 全宽学术文章刊头（迁移自 V2，色彩自然融入 V1 品牌体系） ── */}
+    <header class="article-masthead">
+      <div class="container">
+        <div class="article-masthead__bar">
+          <a
+            href={backHref}
+            class="article-back v4-mono"
+            data-back-nav
+            data-back-href={backHref}
+          >
+            ← {backLabel}
+          </a>
 
-    {/* 中栏：长文阅读主体 */}
-    <div class="article-layout__main">
-      <nav class="article-back" aria-label="返回导航">
-        <a href={backHref} class="article-back__link" data-back-nav data-back-href={backHref}>
-          ← {backLabel}
-        </a>
-        {isDemo && <span class="article-back__demo-tag">Demo 预览</span>}
-      </nav>
-
-      <header class="article-head">
-        <div class="article-head__eyebrow">
-          <span class="article-head__rubric">{meta.rubric ?? '前沿观察'}</span>
-          {meta.publishedAtLabel && (
-            <>
-              <span class="article-head__sep" aria-hidden="true">/</span>
-              <time class="article-head__published" datetime={meta.publishedAtIso!}>
-                {meta.publishedAtLabel}
-              </time>
-            </>
-          )}
+          <div class="article-masthead__crumb v4-mono">
+            {meta.primaryDomain && (
+              <a href={withBase(meta.primaryDomain.path)} class="article-masthead__domain">
+                {meta.primaryDomain.code} · {meta.primaryDomain.zh}
+              </a>
+            )}
+            {isDemo && <span class="article-demo-badge">DEMO PREVIEW</span>}
+          </div>
         </div>
 
-        <h1 class="article-head__title">{meta.title}</h1>
-        <p class="article-head__summary">{meta.summary}</p>
+        <div class="article-masthead__grid">
+          <div class="article-masthead__primary">
+            <h1 class="article-head__title">{meta.title}</h1>
+            <div class="article-abstract">
+              <span class="article-abstract__label v4-mono">ABSTRACT / 观察导语</span>
+              <p class="article-head__summary">{meta.summary}</p>
+            </div>
+          </div>
 
-        {meta.tags.length > 0 && (
-          <div class="article-head__tags">
-            {meta.tags.map((tag) => (
-              <a
-                href={withBase(`/topics/${encodeURIComponent(tag)}/`)}
-                class="article-head__tag"
-              >
-                {tag}
-              </a>
+          <dl class="article-dossier">
+            {meta.publishedAtLabel && (
+              <div class="article-dossier__row">
+                <dt class="v4-mono">PUBLISHED / 发布日期</dt>
+                <dd class="v4-mono">
+                  <time datetime={meta.publishedAtIso!}>{meta.publishedAtLabel}</time>
+                </dd>
+              </div>
+            )}
+            {meta.eventDateLabel && (
+              <div class="article-dossier__row">
+                <dt class="v4-mono">REPORTED / 事件日期</dt>
+                <dd class="v4-mono">{meta.eventDateLabel}</dd>
+              </div>
+            )}
+            {meta.readingMinutes && (
+              <div class="article-dossier__row">
+                <dt class="v4-mono">READING / 预计阅读</dt>
+                <dd class="v4-mono">约 {meta.readingMinutes} 分钟</dd>
+              </div>
+            )}
+            {meta.institutionCredit && (
+              <div class="article-dossier__row">
+                <dt class="v4-mono">SUBJECTS / 核心机构与系统</dt>
+                <dd>{meta.institutionCredit}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      </div>
+    </header>
+
+    {/* ── 桌面三栏阅读主区 ── */}
+    <div class="container">
+      <div class="article-layout">
+        {/* 左栏：编号目录 */}
+        <aside class="article-layout__left" aria-label="章节目录">
+          <ArticleTOC headings={headings} />
+        </aside>
+
+        {/* 中栏：正文 + 移动端内联标签 + 上下篇导航 */}
+        <div class="article-layout__main">
+          <article class="article-prose article-body" id="article-body">
+            <slot />
+          </article>
+
+          {/* 移动端标签补充区 */}
+          {meta.tags.length > 0 && (
+            <div class="article-tags-inline" aria-label="文章标签">
+              <span class="article-tags-inline__label v4-mono">TOPICS / 相关主题</span>
+              <div class="article-tags-inline__list">
+                {meta.tags.map((tag) => (
+                  <a href={withBase(`/topics/${encodeURIComponent(tag)}/`)} class="article-tag">
+                    {tag}
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <ArticleNav prev={prev} next={next} linkPrefix={linkPrefix} isDemo={isDemo} />
+        </div>
+
+        {/* 右栏：复制链接 + 标签索引 + 解析后的原始来源 */}
+        <aside class="article-layout__right" aria-label="辅助信息与资料来源">
+          <div class="article-aside">
+            <CopyLinkButton />
+
+            {meta.tags.length > 0 && (
+              <section class="aside-tags" aria-label="主题索引">
+                <h2 class="aside-tags__title v4-mono">INDEX TERMS / 主题标签</h2>
+                <div class="aside-tags__list">
+                  {meta.tags.map((tag) => (
+                    <a href={withBase(`/topics/${encodeURIComponent(tag)}/`)} class="article-tag">
+                      {tag}
+                    </a>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <ArticleFootnotes markdown={markdownBody} />
+          </div>
+        </aside>
+      </div>
+
+      {/* ── 相关观察延伸（真实文章按标签与领域重合度排序） ── */}
+      {related.length > 0 && !isDemo && (
+        <section class="related-band" aria-labelledby="related-heading">
+          <div class="related-band__head">
+            <h2 id="related-heading" class="related-band__title v4-mono">
+              RELATED OBSERVATIONS / 相关观察延伸
+            </h2>
+            <a href={withBase('/topics/')} class="related-band__more v4-mono">
+              全部主题索引 ↗
+            </a>
+          </div>
+          <div class="related-band__grid">
+            {related.map((item) => (
+              <article class="related-item">
+                <time class="related-item__date v4-mono" datetime={item.publishedAt}>
+                  {formatDateDot(item.publishedAt)}
+                </time>
+                <h3 class="related-item__title">
+                  <a href={withBase(`/articles/${encodeURIComponent(item.id)}/`)}>{item.title}</a>
+                </h3>
+                <p class="related-item__summary">{item.summary}</p>
+              </article>
             ))}
           </div>
-        )}
-      </header>
-
-      <article class="article-prose article-body" id="article-body">
-        <slot />
-      </article>
-
-      <ArticleNav prev={prev} next={next} linkPrefix={linkPrefix} isDemo={isDemo} />
+        </section>
+      )}
     </div>
-
-    {/* 右栏：分享链接 + 引用来源边注 */}
-    <aside class="article-layout__right" aria-label="辅助信息">
-      <div class="article-aside">
-        <CopyLinkButton />
-        <ArticleFootnotes markdown={markdownBody} />
-      </div>
-    </aside>
   </div>
 </BaseLayout>
 
 <script>
+  /**
+   * 学术正文 DOM 增强（兼容 ClientRouter astro:page-load）：
+   * 1. 规整段首偶发全角空格（\u3000），保持统一的齐左现代排印（不改动源 Markdown）
+   * 2. 将带有效 title/alt 的科学配图转换为编号学术图注 <figure><figcaption>FIG. 01 ...</figcaption></figure>
+   * 3. 识别文末参考资料列表（兼容全部既有标题变体），赋予学术书目样式并将裸 URL 转为可点击外链
+   * 4. 为大表格自动包裹 .table-wrapper 防止窄屏溢出
+   */
   function enhanceArticleBody() {
     const body = document.getElementById('article-body');
-    if (!body) return;
+    if (!body || body.dataset.v4Enhanced === 'true') return;
+    body.dataset.v4Enhanced = 'true';
 
-    const imgs = body.querySelectorAll('img');
-    imgs.forEach((img) => {
-      if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
-      if (!img.hasAttribute('decoding')) img.setAttribute('decoding', 'async');
-
-      const title = img.getAttribute('title');
-      if (title && img.parentElement?.tagName !== 'FIGURE') {
-        const figure = document.createElement('figure');
-        const figcaption = document.createElement('figcaption');
-        figcaption.textContent = title;
-        img.removeAttribute('title');
-        img.parentElement?.insertBefore(figure, img);
-        figure.appendChild(img);
-        figure.appendChild(figcaption);
+    // 1. 规整直接段落首部的全角缩进空格
+    body.querySelectorAll<HTMLParagraphElement>(':scope > p').forEach((p) => {
+      const first = p.firstChild;
+      if (first && first.nodeType === Node.TEXT_NODE && first.textContent) {
+        first.textContent = first.textContent.replace(/^[\u3000\s]+/, '');
       }
     });
 
-    const tables = body.querySelectorAll('table');
-    tables.forEach((table) => {
+    // 2. 科学配图转编号学术 figure + figcaption
+    let figIndex = 0;
+    body.querySelectorAll<HTMLImageElement>('img').forEach((img) => {
+      if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
+      if (!img.hasAttribute('decoding')) img.setAttribute('decoding', 'async');
+
+      const captionText = (img.getAttribute('title') || img.getAttribute('alt') || '').trim();
+      if (captionText && img.parentElement?.tagName !== 'FIGURE') {
+        figIndex += 1;
+        const figure = document.createElement('figure');
+        const figcaption = document.createElement('figcaption');
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'fig-label';
+        labelSpan.textContent = `FIG. ${String(figIndex).padStart(2, '0')}`;
+        const textSpan = document.createElement('span');
+        textSpan.textContent = captionText;
+        figcaption.appendChild(labelSpan);
+        figcaption.appendChild(textSpan);
+
+        img.removeAttribute('title');
+        const parentP = img.parentElement;
+        if (parentP && parentP.tagName === 'P' && parentP.childNodes.length === 1) {
+          parentP.replaceWith(figure);
+          figure.appendChild(img);
+          figure.appendChild(figcaption);
+        } else {
+          img.parentElement?.insertBefore(figure, img);
+          figure.appendChild(img);
+          figure.appendChild(figcaption);
+        }
+      }
+    });
+
+    // 3. 识别文末参考资料列表并链接化裸 URL（兼容 ul / ol 及所有既有标题写法）
+    body.querySelectorAll<HTMLHeadingElement>('h2').forEach((h2) => {
+      if (
+        /^(主要参考资料|参考资料|参考文献|参考来源|资料来源|延伸阅读)$/.test(
+          h2.textContent?.trim() || '',
+        )
+      ) {
+        const next = h2.nextElementSibling;
+        if (next && (next.tagName === 'UL' || next.tagName === 'OL')) {
+          next.classList.add('article-refs-list');
+          next.querySelectorAll('li').forEach((li) => {
+            if (li.querySelector('a')) return;
+            const text = li.textContent || '';
+            const urlMatch = text.match(/(https?:\/\/[^\s)）>,，。]+)/);
+            if (urlMatch) {
+              const url = urlMatch[1];
+              const idx = text.indexOf(url);
+              li.textContent = '';
+              li.appendChild(document.createTextNode(text.slice(0, idx)));
+              const a = document.createElement('a');
+              a.href = url;
+              a.textContent = url;
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+              li.appendChild(a);
+              li.appendChild(document.createTextNode(text.slice(idx + url.length)));
+              return;
+            }
+            const doiMatch = text.match(/\b(10\.\d{4,9}\/[^\s)）>,，。]+)/);
+            if (doiMatch) {
+              const doi = doiMatch[1].replace(/[.,;]+$/, '');
+              const idx = text.indexOf(doi);
+              li.textContent = '';
+              li.appendChild(document.createTextNode(text.slice(0, idx)));
+              const a = document.createElement('a');
+              a.href = `https://doi.org/${doi}`;
+              a.textContent = doi;
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+              li.appendChild(a);
+              li.appendChild(document.createTextNode(text.slice(idx + doi.length)));
+            }
+          });
+        }
+      }
+    });
+
+    // 4. 表格滚动包装
+    body.querySelectorAll('table').forEach((table) => {
       if (table.parentElement?.classList.contains('table-wrapper')) return;
       const wrapper = document.createElement('div');
       wrapper.className = 'table-wrapper';
@@ -170,17 +344,167 @@ const isDemo = meta.isDemo ?? false;
 </script>
 
 <style>
+  /* ── 局部文章设计令牌（完全隔离，零全局污染，协调融合 V1 暖白/墨黑/朱砂红品牌体系） ── */
+  .v4-article-shell {
+    --art-rule-strong: var(--color-heading, #181818);
+    --art-accent: var(--color-brand, #b63a2b);
+    --art-accent-strong: var(--color-brand-strong, #922a1d);
+    --art-surface: var(--color-surface, #fbfaf7);
+    --art-surface-alt: var(--color-surface-alt, #efece4);
+    --art-surface-subtle: #f3f1ea;
+    --art-border: var(--color-border, #d5d2c9);
+    --art-border-subtle: #e3e0d7;
+    --art-text-secondary: #43433f;
+    --art-text-faint: var(--color-text-subtle, #858580);
+    --art-grid-gutter: clamp(1.25rem, 2vw, 1.75rem);
+    padding-bottom: clamp(2rem, 4vw, 3.5rem);
+  }
+
+  .v4-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── 全宽学术刊头 ── */
+  .article-masthead {
+    padding-block: clamp(1.5rem, 2.8vw, 2.25rem) clamp(2rem, 3.5vw, 2.85rem);
+    border-bottom: 2px solid var(--art-rule-strong);
+    background-color: var(--color-bg);
+  }
+
+  .article-masthead__bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
+    padding-bottom: 1.15rem;
+    border-bottom: 1px solid var(--art-border);
+    margin-bottom: clamp(1.5rem, 3vw, 2.25rem);
+  }
+
+  .article-back {
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--color-text-muted);
+    text-decoration: none;
+  }
+
+  .article-back:hover {
+    color: var(--art-rule-strong);
+  }
+
+  .article-masthead__crumb {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+  }
+
+  .article-masthead__domain {
+    color: var(--art-accent);
+    font-weight: var(--fw-medium);
+    text-decoration: none;
+  }
+
+  .article-masthead__domain:hover {
+    color: var(--art-rule-strong);
+  }
+
+  .article-demo-badge {
+    padding: 0.15rem 0.45rem;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 0.68rem;
+  }
+
+  .article-masthead__grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: var(--art-grid-gutter);
+    align-items: start;
+  }
+
+  .article-masthead__primary {
+    grid-column: 1 / 9;
+    min-width: 0;
+  }
+
+  .article-head__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.85rem, 3.2vw, 2.85rem);
+    font-weight: var(--fw-bold);
+    line-height: 1.18;
+    letter-spacing: -0.022em;
+    color: var(--color-heading);
+    text-wrap: balance;
+  }
+
+  .article-abstract {
+    margin-top: 1.5rem;
+    padding: 1.125rem 1.375rem;
+    background-color: var(--art-surface-alt);
+    border-left: 3px solid var(--art-rule-strong);
+    max-width: 48rem;
+  }
+
+  .article-abstract__label {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    color: var(--art-accent);
+    margin-bottom: 0.45rem;
+  }
+
+  .article-head__summary {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.96rem;
+    line-height: 1.75;
+    color: var(--art-text-secondary);
+    text-wrap: pretty;
+  }
+
+  .article-dossier {
+    grid-column: 10 / 13;
+    margin: 0;
+    padding-top: 0.25rem;
+    border-top: 1px solid var(--art-rule-strong);
+  }
+
+  .article-dossier__row {
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--art-border-subtle);
+  }
+
+  .article-dossier__row:last-child {
+    border-bottom: none;
+  }
+
+  .article-dossier__row dt {
+    font-size: 0.64rem;
+    letter-spacing: 0.12em;
+    color: var(--art-text-faint);
+    margin-bottom: 0.25rem;
+  }
+
+  .article-dossier__row dd {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.5;
+    color: var(--color-heading);
+    font-weight: var(--fw-medium);
+  }
+
+  /* ── 桌面三栏阅读网格 ── */
   .article-layout {
     display: grid;
-    grid-template-columns:
-      minmax(160px, 210px)
-      minmax(0, 1fr)
-      minmax(180px, 240px);
-    gap: clamp(1.75rem, 3vw, 3rem);
-    max-width: var(--width-content);
-    margin-inline: auto;
-    padding-inline: clamp(1.25rem, 3vw, 2.5rem);
-    padding-top: clamp(1.75rem, 3vw, 2.75rem);
+    grid-template-columns: minmax(180px, 220px) minmax(0, 680px) minmax(210px, 260px);
+    justify-content: space-between;
+    gap: clamp(2rem, 3.5vw, 3.25rem);
+    padding-top: clamp(2.25rem, 4vw, 3.25rem);
     align-items: start;
   }
 
@@ -194,118 +518,6 @@ const isDemo = meta.isDemo ?? false;
 
   .article-layout__main {
     min-width: 0;
-    width: 100%;
-    max-width: var(--width-article);
-    margin-inline: auto;
-  }
-
-  .article-back {
-    padding-bottom: 1.25rem;
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-  }
-
-  .article-back__link {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    color: var(--color-text-muted);
-    text-decoration: none;
-    border-bottom: 1px solid transparent;
-    transition: color var(--transition-fast), border-color var(--transition-fast);
-  }
-
-  .article-back__link:hover {
-    color: var(--color-brand);
-    border-bottom-color: var(--color-brand);
-  }
-
-  .article-back__demo-tag {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    padding: 0.15rem 0.5rem;
-    background-color: var(--color-surface-alt);
-    border: 1px solid var(--color-border);
-    color: var(--color-text-muted);
-  }
-
-  .article-head {
-    padding-bottom: 1.85rem;
-    border-bottom: 1.5px solid var(--color-border-strong);
-    margin-bottom: 2.25rem;
-  }
-
-  .article-head__eyebrow {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.85rem;
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-  }
-
-  .article-head__rubric {
-    font-family: var(--font-sans);
-    font-weight: 600;
-    color: var(--color-brand);
-    letter-spacing: 0.04em;
-  }
-
-  .article-head__sep {
-    color: var(--color-border);
-  }
-
-  .article-head__published {
-    color: var(--color-text-subtle);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .article-head__title {
-    margin: 0;
-    font-family: var(--font-serif);
-    font-size: clamp(1.65rem, 2.75vw, 2.35rem);
-    font-weight: 700;
-    line-height: 1.28;
-    color: var(--color-heading);
-    letter-spacing: -0.01em;
-  }
-
-  .article-head__summary {
-    margin: 1.15rem 0 0;
-    font-size: 1rem;
-    line-height: 1.78;
-    color: var(--color-text-muted);
-    padding-left: 1rem;
-    border-left: 2px solid var(--color-brand);
-  }
-
-  .article-head__tags {
-    margin-top: 1.4rem;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-  }
-
-  .article-head__tag {
-    font-size: 0.75rem;
-    padding: 0.2rem 0.6rem;
-    border: 1px solid var(--color-border);
-    background-color: transparent;
-    color: var(--color-text-muted);
-    text-decoration: none;
-    transition:
-      color var(--transition-fast),
-      border-color var(--transition-fast),
-      background-color var(--transition-fast);
-  }
-
-  .article-head__tag:hover {
-    color: var(--color-brand);
-    border-color: var(--color-brand);
-    background-color: var(--color-brand-soft);
   }
 
   .article-aside {
@@ -314,9 +526,163 @@ const isDemo = meta.isDemo ?? false;
     gap: 1.75rem;
   }
 
+  .aside-tags {
+    border-top: 2px solid var(--art-rule-strong);
+    padding-top: 0.875rem;
+  }
+
+  .aside-tags__title {
+    font-size: 0.6875rem;
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.12em;
+    color: var(--art-rule-strong);
+    margin: 0 0 0.75rem;
+  }
+
+  .aside-tags__list,
+  .article-tags-inline__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .article-tag {
+    font-size: 0.74rem;
+    color: var(--art-text-secondary);
+    padding: 0.2rem 0.55rem;
+    border: 1px solid var(--art-border);
+    background-color: var(--art-surface);
+    text-decoration: none;
+    transition:
+      border-color var(--transition-fast),
+      color var(--transition-fast),
+      background-color var(--transition-fast);
+  }
+
+  .article-tag:hover {
+    border-color: var(--art-rule-strong);
+    color: var(--art-rule-strong);
+    background-color: var(--art-surface-alt);
+  }
+
+  .article-tags-inline {
+    display: none;
+    margin-top: 2.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--art-border);
+  }
+
+  .article-tags-inline__label {
+    display: block;
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    color: var(--color-text-muted);
+    margin-bottom: 0.65rem;
+  }
+
+  /* ── 相关观察延伸 ── */
+  .related-band {
+    margin-top: 4rem;
+    padding-top: 1.5rem;
+    border-top: 2px solid var(--art-rule-strong);
+  }
+
+  .related-band__head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .related-band__title {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.14em;
+    color: var(--art-rule-strong);
+  }
+
+  .related-band__more {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: var(--art-accent);
+    text-decoration: none;
+  }
+
+  .related-band__more:hover {
+    color: var(--art-rule-strong);
+  }
+
+  .related-band__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2rem;
+  }
+
+  .related-item {
+    border-top: 1px solid var(--art-border);
+    padding-top: 1rem;
+  }
+
+  .related-item__date {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--color-text-muted);
+    margin-bottom: 0.45rem;
+  }
+
+  .related-item__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    font-weight: var(--fw-bold);
+    line-height: 1.38;
+    text-wrap: balance;
+  }
+
+  .related-item__title a {
+    color: var(--color-heading);
+    text-decoration: none;
+  }
+
+  .related-item__title a:hover {
+    color: var(--art-accent);
+  }
+
+  .related-item__summary {
+    margin: 0.5rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: var(--color-text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* ── 响应式 ── */
   @media (max-width: 1120px) {
+    .article-masthead__primary {
+      grid-column: 1 / 13;
+    }
+
+    .article-dossier {
+      grid-column: 1 / 13;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
+      margin-top: 1.25rem;
+      padding-top: 0.75rem;
+    }
+
+    .article-dossier__row {
+      border-bottom: none;
+      padding: 0;
+    }
+
     .article-layout {
-      grid-template-columns: minmax(0, 1fr) minmax(180px, 230px);
+      grid-template-columns: minmax(0, 1fr) minmax(200px, 240px);
     }
 
     .article-layout__left {
@@ -325,6 +691,10 @@ const isDemo = meta.isDemo ?? false;
   }
 
   @media (max-width: 820px) {
+    .article-dossier {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .article-layout {
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
@@ -334,8 +704,29 @@ const isDemo = meta.isDemo ?? false;
       display: none;
     }
 
-    .article-layout__main {
-      max-width: 100%;
+    .article-tags-inline {
+      display: block;
+    }
+
+    .related-band__grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 1.5rem;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .article-masthead {
+      padding-block: 1.15rem 1.5rem;
+    }
+
+    .article-masthead__bar {
+      padding-bottom: 0.85rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .article-abstract {
+      margin-top: 1.15rem;
+      padding: 0.95rem 1.05rem;
     }
   }
 </style>

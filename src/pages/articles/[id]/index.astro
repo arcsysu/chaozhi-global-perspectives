@@ -1,6 +1,9 @@
 ---
 /**
- * 文章详情页 (/articles/[id]/)
+ * 文章详情页 (/articles/[id]/) — V4 Editorial Fusion
+ *
+ * 完整保留既有 URL、getStaticPaths 与数据契约，
+ * 按 V2 文章详情页数据接口注入事件日期、预计阅读时长、主领域（指向 V1 /sections/*）、核心机构与相关观察延伸。
  */
 import { render } from 'astro:content';
 import ArticleLayout from '@/layouts/ArticleLayout.astro';
@@ -8,9 +11,16 @@ import {
   flattenTags,
   getPublishedArticles,
   getArticleById,
+  getAdjacentArticles,
   getNextArticle,
 } from '@/utils/articles';
-import { formatMonoDate, getArticleRubric } from '@/utils/editorial';
+import {
+  estimateReadingMinutes,
+  formatDateDot,
+  getInstitutionCredit,
+  getPrimaryArticleDomain,
+  getRelatedArticles,
+} from '@/utils/article-meta';
 import { withBase } from '@/utils/site';
 import type { ArticleHeadMeta } from '@/layouts/ArticleLayout.astro';
 
@@ -35,7 +45,9 @@ if (!entry) {
 
 const { Content, headings } = await render(entry);
 const data = entry.data;
-const next = await getNextArticle(id);
+const allPublished = await getPublishedArticles();
+const { prev, next: adjNext } = await getAdjacentArticles(id);
+const next = adjNext ?? (await getNextArticle(id));
 
 const sourceTime =
   data.articleSource === 'agent'
@@ -43,6 +55,8 @@ const sourceTime =
     : (data.curatedAt as Date | undefined)?.toISOString() ?? '';
 
 const publishedAtIso = (data.publishedAt as Date | undefined)?.toISOString() ?? null;
+const eventDateIso = (data.eventDate as Date | undefined)?.toISOString() ?? null;
+
 const resolvedCover = data.coverImage
   ? /^https?:\/\//i.test(data.coverImage)
     ? data.coverImage
@@ -51,18 +65,28 @@ const resolvedCover = data.coverImage
       : withBase(`/articles/${id}/${data.coverImage.replace(/^\.\//, '')}`)
   : null;
 
+const currentMeta = allPublished.find((a) => a.id === id);
+const related = currentMeta ? getRelatedArticles(currentMeta, allPublished, 3) : [];
+
 const meta: ArticleHeadMeta = {
   title: data.title,
   summary: data.summary,
   tags: flattenTags(data.tags),
-  rubric: getArticleRubric(data.tags),
   coverImage: resolvedCover,
   articleSource: data.articleSource,
   agent: data.agent,
-  sourceTimeLabel: formatMonoDate(sourceTime),
+  sourceTimeLabel: formatDateDot(sourceTime),
   sourceTimeIso: sourceTime,
-  publishedAtLabel: publishedAtIso ? formatMonoDate(publishedAtIso) : null,
+  publishedAtLabel: publishedAtIso ? formatDateDot(publishedAtIso) : null,
   publishedAtIso,
+  eventDateLabel: eventDateIso ? formatDateDot(eventDateIso) : null,
+  readingMinutes: estimateReadingMinutes(entry.body ?? ''),
+  primaryDomain: getPrimaryArticleDomain({
+    title: data.title,
+    summary: data.summary,
+    tags: data.tags,
+  }),
+  institutionCredit: getInstitutionCredit(data.tags, 3),
   isDemo: false,
 };
 ---
@@ -71,7 +95,9 @@ const meta: ArticleHeadMeta = {
   meta={meta}
   headings={headings}
   markdownBody={entry.body ?? ''}
+  prev={prev}
   next={next}
+  related={related}
   linkPrefix="/articles/"
 >
   <Content />
