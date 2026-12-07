@@ -475,16 +475,10 @@ const nonEmptyCategories = categorizedStats
     position: sticky;
     top: calc(var(--height-header) + 1.75rem);
     align-self: start;
-  }
-
-  /* 常规桌面视口下左侧导读与四类目录无需独立滚动容器；仅极矮视口兜底防裁切 */
-  @media (max-height: 620px) and (min-width: 961px) {
-    .editorial-panel {
-      max-height: calc(100vh - var(--height-header) - 2.5rem);
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      padding-right: 0.45rem;
-    }
+    max-height: calc(100vh - var(--height-header) - 2.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-right: 0.45rem;
   }
 
   .editorial-panel__section {
@@ -888,6 +882,7 @@ const nonEmptyCategories = categorizedStats
       position: static;
       max-height: none;
       overflow: visible;
+      padding-right: 0;
     }
 
     .subject-toc {

@@ -100,6 +100,44 @@ const resolvedOgImage = ogImage
       <slot />
     </main>
     <Footer />
+    <script>
+      /**
+       * 极轻量滚动动态反馈辅助：
+       * 对页面主视口（html）与内部侧栏容器在滚动期间添加 .is-scrolling，停止滚动 320ms 后移除，
+       * 驱动原生 CSS @property 在 200ms 内完成暗红激光细线提亮与克制光晕的平滑过渡。
+       */
+      const SIDEBAR_SCROLL_SELECTOR =
+        '.editorial-panel, .article-layout__right, .article-layout__left, .dossier-layout__left, .dossier-layout__right, .search-panel__results';
+      const w = window as unknown as { __chaozhiLaserScrollBound?: boolean };
+      if (!w.__chaozhiLaserScrollBound) {
+        w.__chaozhiLaserScrollBound = true;
+        const timers = new WeakMap<Element, number>();
+        const markScrolling = (el: Element) => {
+          el.classList.add('is-scrolling');
+          const prev = timers.get(el);
+          if (prev !== undefined) window.clearTimeout(prev);
+          const id = window.setTimeout(() => {
+            el.classList.remove('is-scrolling');
+            timers.delete(el);
+          }, 320);
+          timers.set(el, id);
+        };
+        document.addEventListener(
+          'scroll',
+          (event) => {
+            const target = event.target;
+            if (target === document || target === document.documentElement || target === document.body) {
+              markScrolling(document.documentElement);
+              return;
+            }
+            if (target instanceof Element && target.matches(SIDEBAR_SCROLL_SELECTOR)) {
+              markScrolling(target);
+            }
+          },
+          { capture: true, passive: true },
+        );
+      }
+    </script>
   </body>
 </html>
 

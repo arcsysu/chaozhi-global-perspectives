@@ -170,15 +170,25 @@
   --z-overlay: 200;
 
   /* ============================================================
-   * 11. 出版物滚动条体系（Scientific Editorial 极简细轨）
+   * 11. 出版物暗红激光细线滚动条体系（主滚动条 + 内部侧栏统一激光语言）
    * ============================================================ */
-  --scrollbar-size: 6px;
-  --scrollbar-size-thin: 4px;
-  --scrollbar-size-strip: 3px;
-  --scrollbar-track: transparent;
-  --scrollbar-thumb: rgba(133, 133, 128, 0.36);
-  --scrollbar-thumb-hover: var(--color-brand);
-  --scrollbar-thumb-active: var(--color-brand-strong);
+  /* 暗红激光细线：8px 透明命中区 × 2px→3px 锐利视觉线，滚动/悬停/拖动时克制提亮与微光晕 */
+  --scrollbar-laser-hit: 8px;
+  --scrollbar-laser-thumb: #9c3026;
+  --scrollbar-laser-thumb-rest: rgba(156, 48, 38, 0.78);
+  --scrollbar-laser-thumb-active: var(--color-brand);
+  --scrollbar-laser-thumb-drag: #c53f2f;
+  --scrollbar-laser-glow: rgba(156, 48, 38, 0.22);
+  --scrollbar-laser-glow-drag: rgba(182, 58, 43, 0.28);
+  --scrollbar-laser-radius: 1px;
+
+  /* 非侧栏横向辅助轨道（代码块、表格、移动端胶囊条：低对比度暖灰） */
+  --scrollbar-aux-size: 4px;
+  --scrollbar-strip-size: 3px;
+  --scrollbar-aux-track: transparent;
+  --scrollbar-aux-thumb: rgba(133, 133, 128, 0.34);
+  --scrollbar-aux-thumb-hover: rgba(105, 105, 99, 0.52);
+  --scrollbar-aux-thumb-active: rgba(105, 105, 99, 0.66);
   --scrollbar-radius: var(--radius-sm);
 }
 
@@ -258,71 +268,63 @@ b {
 }
 
 /* ============================================================
- * 全站统一滚动条视觉（Chromium / Safari 精确细轨 + Firefox 兼容）
+ * 出版物暗红激光细线滚动条视觉（Chromium / Safari 原生细轨 + Firefox 优雅降级）
  *
- * - 页面主滚动条：6px，透明轨道（与暖白页面融合）
- * - 内部侧栏/面板/代码块滚动条：4px（移动端横向导轨 3px）
- * - 默认低对比度暖灰滑块，悬停与拖动时切换品牌朱砂红，无上下箭头与阴影
- * - Firefox 规则置于 @supports not selector(::-webkit-scrollbar) 中，
- *   避免 Chromium 121+ 因标准属性屏蔽 ::-webkit-scrollbar 细轨样式
+ * 1. 页面主滚动条（html）与内部侧栏滚动条（主题索引左侧目录、文章右侧信息栏等）：
+ *    - 默认暗红 #9C3026、视觉可见 2px 锐利细线（置于 8px 透明命中区内，保留易拖动体验）；
+ *    - 滚动（.is-scrolling）/ 悬停滑块 / 拖动（:active）时经 200ms 过渡平滑提亮至
+ *      品牌朱砂红、微扩至 3px 并伴随极克制的暗红色羽化光晕，停止滚动后平滑回落；
+ *    - 页面主滚动条不响应整页 html:hover（避免鼠标停留在正文时常亮），仅在页面滚动、
+ *      悬停滑块本体或拖动时进入提亮微光状态；
+ *    - 不支持 @property 或 ::-webkit-scrollbar 的浏览器自动降级为静态暗红细线。
+ * 2. 非侧栏横向辅助容器（代码块、表格、移动端横向导轨）保持低对比度淡灰细轨。
  * ============================================================ */
 
-html::-webkit-scrollbar {
-  width: var(--scrollbar-size);
-  height: var(--scrollbar-size);
+@property --sb-laser-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(156, 48, 38, 0.78);
 }
 
-html::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
+@property --sb-laser-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(156, 48, 38, 0);
 }
 
-html::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
-  border-radius: var(--scrollbar-radius);
-  border: none;
-  box-shadow: none;
+@property --sb-laser-inset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 3px;
 }
 
-html::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
-}
-
-html::-webkit-scrollbar-thumb:active {
-  background-color: var(--scrollbar-thumb-active);
-}
-
-html::-webkit-scrollbar-button,
-html::-webkit-scrollbar-corner {
-  display: none;
-  width: 0;
-  height: 0;
-  background: transparent;
-}
-
+/* ── 1. 非侧栏内部辅助滚动条（代码块/表格/横向导轨：保持低对比度淡灰） ── */
 body *::-webkit-scrollbar {
-  width: var(--scrollbar-size-thin);
-  height: var(--scrollbar-size-thin);
+  width: var(--scrollbar-aux-size);
+  height: var(--scrollbar-aux-size);
 }
 
 body *::-webkit-scrollbar-track {
-  background: var(--scrollbar-track);
+  background: var(--scrollbar-aux-track);
 }
 
 body *::-webkit-scrollbar-thumb {
-  background-color: var(--scrollbar-thumb);
+  background-color: var(--scrollbar-aux-thumb);
   border-radius: var(--scrollbar-radius);
   border: none;
   box-shadow: none;
 }
 
 body *::-webkit-scrollbar-thumb:hover {
-  background-color: var(--scrollbar-thumb-hover);
+  background-color: var(--scrollbar-aux-thumb-hover);
 }
 
 body *::-webkit-scrollbar-thumb:active {
-  background-color: var(--scrollbar-thumb-active);
+  background-color: var(--scrollbar-aux-thumb-active);
 }
 
+html::-webkit-scrollbar-button,
+html::-webkit-scrollbar-corner,
 body *::-webkit-scrollbar-button,
 body *::-webkit-scrollbar-corner {
   display: none;
@@ -334,21 +336,149 @@ body *::-webkit-scrollbar-corner {
 /* 移动端横向分类/章节导航细轨（3px，保留触摸滑动） */
 .dossier-mobile-nav::-webkit-scrollbar,
 .subject-mobile-toc::-webkit-scrollbar {
-  height: var(--scrollbar-size-strip);
+  height: var(--scrollbar-strip-size);
 }
 
+/* ── 2. 页面主滚动条 + 内部侧栏滚动条（暗红激光细线 2px→3px + 8px 易拖命中区） ── */
+html,
+.editorial-panel,
+.article-layout__right,
+.article-layout__left,
+.dossier-layout__left,
+.dossier-layout__right,
+.search-panel__results {
+  --sb-laser-color: var(--scrollbar-laser-thumb-rest);
+  --sb-laser-glow: rgba(156, 48, 38, 0);
+  --sb-laser-inset: 3px;
+  transition:
+    --sb-laser-color 200ms ease,
+    --sb-laser-glow 220ms ease,
+    --sb-laser-inset 200ms ease;
+}
+
+html.is-scrolling,
+.editorial-panel:hover,
+.editorial-panel.is-scrolling,
+.article-layout__right:hover,
+.article-layout__right.is-scrolling,
+.article-layout__left:hover,
+.article-layout__left.is-scrolling,
+.dossier-layout__left:hover,
+.dossier-layout__left.is-scrolling,
+.dossier-layout__right:hover,
+.dossier-layout__right.is-scrolling,
+.search-panel__results:hover,
+.search-panel__results.is-scrolling {
+  --sb-laser-color: var(--scrollbar-laser-thumb-active);
+  --sb-laser-glow: var(--scrollbar-laser-glow);
+  --sb-laser-inset: 2.5px;
+}
+
+html::-webkit-scrollbar,
+.editorial-panel::-webkit-scrollbar,
+.article-layout__right::-webkit-scrollbar,
+.article-layout__left::-webkit-scrollbar,
+.dossier-layout__left::-webkit-scrollbar,
+.dossier-layout__right::-webkit-scrollbar,
+.search-panel__results::-webkit-scrollbar {
+  width: var(--scrollbar-laser-hit);
+  height: var(--scrollbar-laser-hit);
+}
+
+html::-webkit-scrollbar-track,
+.editorial-panel::-webkit-scrollbar-track,
+.article-layout__right::-webkit-scrollbar-track,
+.article-layout__left::-webkit-scrollbar-track,
+.dossier-layout__left::-webkit-scrollbar-track,
+.dossier-layout__right::-webkit-scrollbar-track,
+.search-panel__results::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb,
+.editorial-panel::-webkit-scrollbar-thumb,
+.article-layout__right::-webkit-scrollbar-thumb,
+.article-layout__left::-webkit-scrollbar-thumb,
+.dossier-layout__left::-webkit-scrollbar-thumb,
+.dossier-layout__right::-webkit-scrollbar-thumb,
+.search-panel__results::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    90deg,
+    transparent 0px,
+    var(--sb-laser-glow) var(--sb-laser-inset),
+    var(--sb-laser-color) var(--sb-laser-inset),
+    var(--sb-laser-color) calc(var(--scrollbar-laser-hit) - var(--sb-laser-inset)),
+    var(--sb-laser-glow) calc(var(--scrollbar-laser-hit) - var(--sb-laser-inset)),
+    transparent var(--scrollbar-laser-hit)
+  );
+  border-radius: var(--scrollbar-laser-radius);
+  border: none;
+  box-shadow: none;
+}
+
+/* 悬停页面主滚动条滑块本体时直接提亮微扩（避免整页 hover 常亮） */
+html::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    90deg,
+    transparent 0px,
+    var(--scrollbar-laser-glow) 2.5px,
+    var(--scrollbar-laser-thumb-active) 2.5px,
+    var(--scrollbar-laser-thumb-active) 5.5px,
+    var(--scrollbar-laser-glow) 5.5px,
+    transparent var(--scrollbar-laser-hit)
+  );
+}
+
+html::-webkit-scrollbar-thumb:active,
+.editorial-panel::-webkit-scrollbar-thumb:active,
+.article-layout__right::-webkit-scrollbar-thumb:active,
+.article-layout__left::-webkit-scrollbar-thumb:active,
+.dossier-layout__left::-webkit-scrollbar-thumb:active,
+.dossier-layout__right::-webkit-scrollbar-thumb:active,
+.search-panel__results::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(
+    90deg,
+    transparent 0px,
+    var(--scrollbar-laser-glow-drag) 2.5px,
+    var(--scrollbar-laser-thumb-drag) 2.5px,
+    var(--scrollbar-laser-thumb-drag) 5.5px,
+    var(--scrollbar-laser-glow-drag) 5.5px,
+    transparent var(--scrollbar-laser-hit)
+  );
+}
+
+/* Firefox 优雅降级：主滚动条与内部侧栏降级为暗红细线，辅助横向容器保持淡灰 */
 @supports not selector(::-webkit-scrollbar) {
-  html,
   body * {
     scrollbar-width: thin;
-    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    scrollbar-color: var(--scrollbar-aux-thumb) var(--scrollbar-aux-track);
   }
 
+  html,
+  .editorial-panel,
+  .article-layout__right,
+  .article-layout__left,
+  .dossier-layout__left,
+  .dossier-layout__right,
+  .search-panel__results {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-laser-thumb) transparent;
+  }
+
+  html.is-scrolling,
+  .editorial-panel:hover,
+  .editorial-panel.is-scrolling,
   .article-layout__right:hover,
+  .article-layout__right.is-scrolling,
+  .article-layout__left:hover,
+  .article-layout__left.is-scrolling,
+  .dossier-layout__left:hover,
+  .dossier-layout__left.is-scrolling,
+  .dossier-layout__right:hover,
+  .dossier-layout__right.is-scrolling,
   .search-panel__results:hover,
-  .article-prose pre:hover,
-  .article-prose .table-scroll:hover {
-    scrollbar-color: var(--scrollbar-thumb-hover) var(--scrollbar-track);
+  .search-panel__results.is-scrolling {
+    scrollbar-color: var(--scrollbar-laser-thumb-active) transparent;
   }
 }
 
@@ -418,5 +548,15 @@ body *::-webkit-scrollbar-corner {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+  }
+
+  html,
+  .editorial-panel,
+  .article-layout__right,
+  .article-layout__left,
+  .dossier-layout__left,
+  .dossier-layout__right,
+  .search-panel__results {
+    transition: none;
   }
 }
