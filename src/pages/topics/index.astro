@@ -2,12 +2,28 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Container from '@/components/Container.astro';
 import '@/styles/page.css';
-import { getCategorizedTagStats, getTagStats } from '@/utils/articles';
+import { getCategorizedTagStats, getTagStats, type TagCategory } from '@/utils/articles';
 import { withBase } from '@/utils/site';
 
 const categorizedStats = await getCategorizedTagStats();
 const allTagStats = await getTagStats();
 const totalSubjects = allTagStats.length;
+
+/** 稳定英文锚点 ID 映射，严格沿用现有四类标签规范与顺序 */
+const CATEGORY_ANCHOR_ID: Record<TagCategory, string> = {
+  科学智能体: 'cat-agents',
+  项目跟踪: 'cat-projects',
+  科学领域: 'cat-science',
+  实施主体: 'cat-entities',
+};
+
+const nonEmptyCategories = categorizedStats
+  .filter((c) => c.tags.length > 0)
+  .map((c, idx) => ({
+    ...c,
+    anchorId: CATEGORY_ANCHOR_ID[c.category],
+    num: String(idx + 1).padStart(2, '0'),
+  }));
 ---
 
 <BaseLayout
@@ -33,8 +49,28 @@ const totalSubjects = allTagStats.length;
             <p class="editorial-panel__label">SUBJECTS IN ARCHIVE</p>
           </div>
 
-          <span class="editorial-panel__rule" aria-hidden="true"></span>
-          <p class="editorial-panel__note">每一个主题，都是追踪科学演进的坐标入口。</p>
+          {nonEmptyCategories.length > 0 && (
+            <nav class="subject-toc" aria-label="主题分类目录" data-subject-toc>
+              <h2 class="subject-toc__title">CATEGORIES / 分类目录</h2>
+              <ul class="subject-toc__list" role="list">
+                {nonEmptyCategories.map((cat) => (
+                  <li class="subject-toc__item" data-toc-item={cat.anchorId}>
+                    <a
+                      href={`#${cat.anchorId}`}
+                      class="subject-toc__link"
+                      data-toc-link={cat.anchorId}
+                    >
+                      <span class="subject-toc__num">{cat.num}</span>
+                      <span class="subject-toc__name">{cat.category}</span>
+                      <span class="subject-toc__count" data-toc-count={cat.anchorId}>
+                        {cat.tags.length}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </aside>
 
         <section class="subject-directory" aria-labelledby="subject-directory-title">
@@ -42,6 +78,29 @@ const totalSubjects = allTagStats.length;
             <h2 id="subject-directory-title">ALL SUBJECTS</h2>
             <p>按四类规范分区 · 类内按文章数降序</p>
           </div>
+
+          {/* 移动端紧凑分类导航（≤960px 显现，与桌面端共享锚点与搜索过滤联动） */}
+          {nonEmptyCategories.length > 0 && (
+            <nav class="subject-mobile-toc" aria-label="移动端主题分类快捷导航">
+              <ul class="subject-mobile-toc__list" role="list">
+                {nonEmptyCategories.map((cat) => (
+                  <li data-mobile-toc-item={cat.anchorId}>
+                    <a
+                      href={`#${cat.anchorId}`}
+                      class="subject-mobile-toc__pill"
+                      data-toc-link={cat.anchorId}
+                    >
+                      <span class="subject-mobile-toc__num">{cat.num}</span>
+                      <span>{cat.category}</span>
+                      <span class="subject-mobile-toc__count" data-toc-count={cat.anchorId}>
+                        {cat.tags.length}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
 
           <label class="subject-search">
             <svg aria-hidden="true" viewBox="0 0 20 20" width="18" height="18">
@@ -65,108 +124,114 @@ const totalSubjects = allTagStats.length;
               <p class="empty-state">暂无主题，文章发布后将自动生成。</p>
             ) : (
               <>
-                {categorizedStats.map(({ category, tags, subcategories }) => (
-                  <section
-                    class:list={[
-                      'subject-category',
-                      subcategories && subcategories.length > 0 && 'subject-category--nested',
-                    ]}
-                    data-subject-category
-                    aria-labelledby={`subject-category-${category}`}
-                    hidden={tags.length === 0}
-                  >
-                    <header class="subject-category__head">
-                      <h3 class="subject-category__title" id={`subject-category-${category}`}>
-                        {category}
-                      </h3>
-                      <span class="subject-category__count">{tags.length} 主题</span>
-                    </header>
+                {categorizedStats.map(({ category, tags, subcategories }) => {
+                  const anchorId = CATEGORY_ANCHOR_ID[category];
+                  return (
+                    <section
+                      id={anchorId}
+                      class:list={[
+                        'subject-category',
+                        subcategories && subcategories.length > 0 && 'subject-category--nested',
+                      ]}
+                      data-subject-category={anchorId}
+                      aria-labelledby={`subject-category-${anchorId}`}
+                      hidden={tags.length === 0}
+                    >
+                      <header class="subject-category__head">
+                        <h3 class="subject-category__title" id={`subject-category-${anchorId}`}>
+                          {category}
+                        </h3>
+                        <span class="subject-category__count" data-category-count={anchorId}>
+                          {tags.length} 主题
+                        </span>
+                      </header>
 
-                    <div class="subject-category__body">
-                      {tags.length === 0 ? (
-                        <p class="subject-category__empty">暂无主题</p>
-                      ) : subcategories && subcategories.length > 0 ? (
-                        subcategories.map(({ name, tags: subTags }) => (
-                          <div
-                            class="subject-subcategory"
-                            data-subject-subcategory
-                            aria-labelledby={`subject-subcategory-${category}-${name}`}
-                            hidden={subTags.length === 0}
-                          >
-                            <h4
-                              class="subject-subcategory__title"
-                              id={`subject-subcategory-${category}-${name}`}
+                      <div class="subject-category__body">
+                        {tags.length === 0 ? (
+                          <p class="subject-category__empty">暂无主题</p>
+                        ) : subcategories && subcategories.length > 0 ? (
+                          subcategories.map(({ name, tags: subTags }) => (
+                            <div
+                              class="subject-subcategory"
+                              data-subject-subcategory
+                              aria-labelledby={`subject-subcategory-${anchorId}-${name}`}
+                              hidden={subTags.length === 0}
                             >
-                              {name}
-                            </h4>
-                            <div class="subject-subcategory__body">
-                              {subTags.length === 0 ? (
-                                <p class="subject-category__empty">暂无主题</p>
-                              ) : (
-                                <ol class="subject-index" role="list">
-                                  {subTags.map(({ tag, count }, index) => (
-                                    <li
-                                      data-subject-item
-                                      data-subject-name={tag
-                                        .normalize('NFKC')
-                                        .toLocaleLowerCase('zh-CN')}
-                                    >
-                                      <a
-                                        href={withBase(`/topics/${encodeURIComponent(tag)}/`)}
-                                        class="subject-entry"
-                                      >
-                                        <span
-                                          class="subject-entry__number"
-                                          data-subject-number
-                                          aria-hidden="true"
-                                        >
-                                          {String(index + 1).padStart(2, '0')}
-                                        </span>
-                                        <span class="subject-entry__name">{tag}</span>
-                                        <span
-                                          class="subject-entry__count"
-                                          aria-label={`${count} 篇文章`}
-                                        >
-                                          {count}
-                                        </span>
-                                      </a>
-                                    </li>
-                                  ))}
-                                </ol>
-                              )}
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <ol class="subject-index" role="list">
-                          {tags.map(({ tag, count }, index) => (
-                            <li
-                              data-subject-item
-                              data-subject-name={tag.normalize('NFKC').toLocaleLowerCase('zh-CN')}
-                            >
-                              <a
-                                href={withBase(`/topics/${encodeURIComponent(tag)}/`)}
-                                class="subject-entry"
+                              <h4
+                                class="subject-subcategory__title"
+                                id={`subject-subcategory-${anchorId}-${name}`}
                               >
-                                <span
-                                  class="subject-entry__number"
-                                  data-subject-number
-                                  aria-hidden="true"
+                                {name}
+                              </h4>
+                              <div class="subject-subcategory__body">
+                                {subTags.length === 0 ? (
+                                  <p class="subject-category__empty">暂无主题</p>
+                                ) : (
+                                  <ol class="subject-index" role="list">
+                                    {subTags.map(({ tag, count }, index) => (
+                                      <li
+                                        data-subject-item
+                                        data-subject-name={tag
+                                          .normalize('NFKC')
+                                          .toLocaleLowerCase('zh-CN')}
+                                      >
+                                        <a
+                                          href={withBase(`/topics/${encodeURIComponent(tag)}/`)}
+                                          class="subject-entry"
+                                        >
+                                          <span
+                                            class="subject-entry__number"
+                                            data-subject-number
+                                            aria-hidden="true"
+                                          >
+                                            {String(index + 1).padStart(2, '0')}
+                                          </span>
+                                          <span class="subject-entry__name">{tag}</span>
+                                          <span
+                                            class="subject-entry__count"
+                                            aria-label={`${count} 篇文章`}
+                                          >
+                                            {count}
+                                          </span>
+                                        </a>
+                                      </li>
+                                    ))}
+                                  </ol>
+                                )}
+                              </div>
+                            </div>
+                          ))
+                        ) : (
+                          <ol class="subject-index" role="list">
+                            {tags.map(({ tag, count }, index) => (
+                              <li
+                                data-subject-item
+                                data-subject-name={tag.normalize('NFKC').toLocaleLowerCase('zh-CN')}
+                              >
+                                <a
+                                  href={withBase(`/topics/${encodeURIComponent(tag)}/`)}
+                                  class="subject-entry"
                                 >
-                                  {String(index + 1).padStart(2, '0')}
-                                </span>
-                                <span class="subject-entry__name">{tag}</span>
-                                <span class="subject-entry__count" aria-label={`${count} 篇文章`}>
-                                  {count}
-                                </span>
-                              </a>
-                            </li>
-                          ))}
-                        </ol>
-                      )}
-                    </div>
-                  </section>
-                ))}
+                                  <span
+                                    class="subject-entry__number"
+                                    data-subject-number
+                                    aria-hidden="true"
+                                  >
+                                    {String(index + 1).padStart(2, '0')}
+                                  </span>
+                                  <span class="subject-entry__name">{tag}</span>
+                                  <span class="subject-entry__count" aria-label={`${count} 篇文章`}>
+                                    {count}
+                                  </span>
+                                </a>
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                      </div>
+                    </section>
+                  );
+                })}
                 <p class="subject-directory__empty" data-empty-result hidden>
                   没有找到匹配的主题
                 </p>
@@ -175,7 +240,7 @@ const totalSubjects = allTagStats.length;
           }
 
           <div class="subject-directory__foot" aria-hidden="true">
-            <span>A LIVING TAXONOMY OF COMPUTING & SCIENCE</span>
+            <span>A LIVING TAXONOMY OF COMPUTING &amp; SCIENCE</span>
             <span>COMPUTING / AI / SCIENCE</span>
           </div>
         </section>
@@ -185,85 +250,200 @@ const totalSubjects = allTagStats.length;
 </BaseLayout>
 
 <script>
-  function initSubjectSearch() {
+  let subjectTocCleanup: (() => void) | null = null;
+
+  function initSubjectDirectory() {
+    subjectTocCleanup?.();
+    subjectTocCleanup = null;
+
     const page = document.querySelector<HTMLElement>('[data-subject-page]');
-    if (!page || page.dataset.searchReady === 'true') return;
-    page.dataset.searchReady = 'true';
+    if (!page) return;
 
     const input = page.querySelector<HTMLInputElement>('[data-subject-search]');
     const count = page.querySelector<HTMLElement>('[data-match-count]');
     const empty = page.querySelector<HTMLElement>('[data-empty-result]');
     const categories = [...page.querySelectorAll<HTMLElement>('[data-subject-category]')];
     const items = [...page.querySelectorAll<HTMLElement>('[data-subject-item]')];
-    if (!input || !count) return;
+    const tocLinks = [...page.querySelectorAll<HTMLAnchorElement>('[data-toc-link]')];
 
-    const normalize = (value: string) =>
-      value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('zh-CN');
+    const setActiveCategory = (activeId: string | null) => {
+      tocLinks.forEach((link) => {
+        const isActive = Boolean(activeId && link.dataset.tocLink === activeId);
+        link.classList.toggle('is-active', isActive);
+        if (isActive) link.setAttribute('aria-current', 'true');
+        else link.removeAttribute('aria-current');
+      });
+    };
 
-    const itemMatchTexts = items.map((item) => {
-      const tagName = normalize(item.dataset.subjectName ?? '');
-      const displayName = normalize(
-        item.querySelector<HTMLElement>('.subject-entry__name')?.textContent ?? '',
-      );
-      return `${tagName} ${displayName}`;
-    });
+    let ticking = false;
+    let clickLockUntil = 0;
 
-    const filterSubjects = () => {
-      const query = normalize(input.value);
-      let visibleCount = 0;
+    const updateActiveOnScroll = () => {
+      ticking = false;
+      if (Date.now() < clickLockUntil) return;
+      const visibleCategories = categories.filter((c) => !c.hidden);
+      if (visibleCategories.length === 0) {
+        setActiveCategory(null);
+        return;
+      }
+      const threshold = 150;
+      let current = visibleCategories[0];
+      for (const cat of visibleCategories) {
+        if (cat.getBoundingClientRect().top <= threshold) {
+          current = cat;
+        } else {
+          break;
+        }
+      }
+      setActiveCategory(current.id || null);
+    };
 
-      items.forEach((item, index) => {
-        const isMatch = !query || itemMatchTexts[index].includes(query);
-        item.hidden = !isMatch;
-        if (isMatch) visibleCount += 1;
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateActiveOnScroll);
+      }
+    };
+
+    const onHashChange = () => {
+      const hashId = window.location.hash.replace(/^#/, '');
+      if (hashId && categories.some((c) => c.id === hashId && !c.hidden)) {
+        clickLockUntil = Date.now() + 750;
+        setActiveCategory(hashId);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('hashchange', onHashChange);
+    subjectTocCleanup = () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      window.removeEventListener('hashchange', onHashChange);
+    };
+
+    // 平滑锚点跳转并保留浏览器历史记录（支持前进后退）
+    if (page.dataset.tocBound !== 'true') {
+      page.dataset.tocBound = 'true';
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      tocLinks.forEach((link) => {
+        link.addEventListener('click', (e) => {
+          const targetId = link.dataset.tocLink;
+          if (!targetId) return;
+          const target = document.getElementById(targetId);
+          if (!target || target.hidden) return;
+          e.preventDefault();
+          clickLockUntil = Date.now() + 800;
+          if (window.location.hash !== `#${targetId}`) {
+            window.history.pushState(window.history.state, '', `#${targetId}`);
+          }
+          setActiveCategory(targetId);
+          target.scrollIntoView({
+            behavior: reducedMotion ? 'instant' : 'smooth',
+            block: 'start',
+          });
+        });
+      });
+    }
+
+    if (page.dataset.searchReady !== 'true' && input && count) {
+      page.dataset.searchReady = 'true';
+
+      const normalize = (value: string) =>
+        value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase('zh-CN');
+
+      const itemMatchTexts = items.map((item) => {
+        const tagName = normalize(item.dataset.subjectName ?? '');
+        const displayName = normalize(
+          item.querySelector<HTMLElement>('.subject-entry__name')?.textContent ?? '',
+        );
+        return `${tagName} ${displayName}`;
       });
 
-      for (const category of categories) {
-        const subcategories = [
-          ...category.querySelectorAll<HTMLElement>('[data-subject-subcategory]'),
-        ];
-        if (subcategories.length > 0) {
-          for (const sub of subcategories) {
+      const filterSubjects = () => {
+        const query = normalize(input.value);
+        let visibleCount = 0;
+
+        items.forEach((item, index) => {
+          const isMatch = !query || itemMatchTexts[index].includes(query);
+          item.hidden = !isMatch;
+          if (isMatch) visibleCount += 1;
+        });
+
+        for (const category of categories) {
+          const catId = category.dataset.subjectCategory || category.id;
+          const subcategories = [
+            ...category.querySelectorAll<HTMLElement>('[data-subject-subcategory]'),
+          ];
+          let catVisibleTotal = 0;
+
+          if (subcategories.length > 0) {
+            for (const sub of subcategories) {
+              const visibleItems = [
+                ...sub.querySelectorAll<HTMLElement>('[data-subject-item]'),
+              ].filter((el) => !el.hidden);
+              sub.hidden = visibleItems.length === 0;
+              catVisibleTotal += visibleItems.length;
+              visibleItems.forEach((item, localIndex) => {
+                const number = item.querySelector<HTMLElement>('[data-subject-number]');
+                if (number) number.textContent = String(localIndex + 1).padStart(2, '0');
+              });
+            }
+            category.hidden = catVisibleTotal === 0;
+          } else {
             const visibleItems = [
-              ...sub.querySelectorAll<HTMLElement>('[data-subject-item]'),
+              ...category.querySelectorAll<HTMLElement>('[data-subject-item]'),
             ].filter((el) => !el.hidden);
-            sub.hidden = visibleItems.length === 0;
+            catVisibleTotal = visibleItems.length;
+            category.hidden = catVisibleTotal === 0;
             visibleItems.forEach((item, localIndex) => {
               const number = item.querySelector<HTMLElement>('[data-subject-number]');
               if (number) number.textContent = String(localIndex + 1).padStart(2, '0');
             });
           }
-          category.hidden = subcategories.every((sub) => sub.hidden);
-          continue;
+
+          // 同步更新分类栏头计数与左侧/移动端分类目录计数及显隐
+          const catCountEl = page.querySelector<HTMLElement>(`[data-category-count="${catId}"]`);
+          if (catCountEl) catCountEl.textContent = `${catVisibleTotal} 主题`;
+
+          page.querySelectorAll<HTMLElement>(`[data-toc-count="${catId}"]`).forEach((el) => {
+            el.textContent = String(catVisibleTotal);
+          });
+          page
+            .querySelectorAll<HTMLElement>(
+              `[data-toc-item="${catId}"], [data-mobile-toc-item="${catId}"]`,
+            )
+            .forEach((li) => {
+              li.hidden = catVisibleTotal === 0;
+            });
         }
 
-        const visibleItems = [
-          ...category.querySelectorAll<HTMLElement>('[data-subject-item]'),
-        ].filter((el) => !el.hidden);
-        category.hidden = visibleItems.length === 0;
-        visibleItems.forEach((item, localIndex) => {
-          const number = item.querySelector<HTMLElement>('[data-subject-number]');
-          if (number) number.textContent = String(localIndex + 1).padStart(2, '0');
-        });
-      }
+        count.textContent = `${visibleCount} 项匹配`;
+        if (empty) empty.hidden = visibleCount !== 0;
+        updateActiveOnScroll();
+      };
 
-      count.textContent = `${visibleCount} 项匹配`;
-      if (empty) empty.hidden = visibleCount !== 0;
-    };
+      input.addEventListener('input', filterSubjects);
+      input.addEventListener('search', filterSubjects);
+      input.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter') return;
+        const firstMatch = items.find((item) => !item.hidden)?.querySelector<HTMLAnchorElement>('a');
+        if (firstMatch) {
+          event.preventDefault();
+          firstMatch.click();
+        }
+      });
+    }
 
-    input.addEventListener('input', filterSubjects);
-    input.addEventListener('search', filterSubjects);
-    input.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter') return;
-      const firstMatch = items.find((item) => !item.hidden)?.querySelector<HTMLAnchorElement>('a');
-      if (firstMatch) {
-        event.preventDefault();
-        firstMatch.click();
-      }
-    });
+    updateActiveOnScroll();
   }
 
-  document.addEventListener('astro:page-load', initSubjectSearch);
+  document.addEventListener('astro:before-swap', () => {
+    subjectTocCleanup?.();
+    subjectTocCleanup = null;
+  });
+
+  document.addEventListener('astro:page-load', initSubjectDirectory);
 </script>
 
 <style>
@@ -295,6 +475,8 @@ const totalSubjects = allTagStats.length;
     position: sticky;
     top: calc(var(--height-header) + 1.75rem);
     align-self: start;
+    max-height: calc(100vh - var(--height-header) - 2.5rem);
+    overflow-y: auto;
   }
 
   .editorial-panel__section {
@@ -331,8 +513,8 @@ const totalSubjects = allTagStats.length;
   }
 
   .editorial-panel__archive {
-    margin-top: 2.5rem;
-    padding-top: 1.5rem;
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
     border-top: 1px solid var(--color-border);
   }
 
@@ -340,7 +522,7 @@ const totalSubjects = allTagStats.length;
     margin: 0;
     color: var(--color-heading);
     font-family: var(--font-mono);
-    font-size: clamp(3.25rem, 5vw, 4.25rem);
+    font-size: clamp(2.75rem, 4.2vw, 3.5rem);
     font-weight: 400;
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.05em;
@@ -348,27 +530,125 @@ const totalSubjects = allTagStats.length;
   }
 
   .editorial-panel__label {
-    margin: 0.6rem 0 0;
+    margin: 0.5rem 0 0;
     font-family: var(--font-mono);
     font-size: 0.65rem;
     letter-spacing: 0.14em;
     color: var(--color-text-subtle);
   }
 
-  .editorial-panel__rule {
-    display: block;
-    width: 2rem;
-    height: 2px;
-    margin-top: 2rem;
-    background-color: var(--color-brand);
+  /* ── 左侧分类目录（参考专题目录视觉层级，克制紧凑） ── */
+  .subject-toc {
+    margin-top: 1.85rem;
+    padding-top: 0.95rem;
+    border-top: 2px solid var(--color-border-strong);
   }
 
-  .editorial-panel__note {
-    max-width: 14rem;
-    margin: 0.9rem 0 0;
-    color: var(--color-text-muted);
+  .subject-toc__title {
+    margin: 0 0 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--color-heading);
+  }
+
+  .subject-toc__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-left: 1px solid var(--color-border);
+  }
+
+  .subject-toc__item[hidden] {
+    display: none;
+  }
+
+  .subject-toc__link {
+    display: grid;
+    grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding: 0.5rem 0 0.5rem 0.75rem;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
     font-size: 0.875rem;
-    line-height: 1.72;
+    line-height: 1.4;
+    color: var(--color-text-muted);
+    text-decoration: none;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .subject-toc__num,
+  .subject-toc__count {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-subtle);
+  }
+
+  .subject-toc__link:hover,
+  .subject-toc__link.is-active {
+    color: var(--color-heading);
+    border-left-color: var(--color-brand);
+    font-weight: 600;
+  }
+
+  .subject-toc__link.is-active .subject-toc__num,
+  .subject-toc__link.is-active .subject-toc__count {
+    color: var(--color-brand);
+  }
+
+  /* ── 移动端水平分类胶囊导航 ── */
+  .subject-mobile-toc {
+    display: none;
+    margin-top: 0.9rem;
+    padding-bottom: 0.5rem;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .subject-mobile-toc__list {
+    display: flex;
+    gap: 0.5rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+  }
+
+  .subject-mobile-toc__list li[hidden] {
+    display: none;
+  }
+
+  .subject-mobile-toc__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.7rem;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    font-size: 0.8rem;
+    color: var(--color-text);
+    text-decoration: none;
+  }
+
+  .subject-mobile-toc__num,
+  .subject-mobile-toc__count {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--color-text-subtle);
+  }
+
+  .subject-mobile-toc__pill.is-active {
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+    font-weight: 600;
+  }
+
+  .subject-mobile-toc__pill.is-active .subject-mobile-toc__num,
+  .subject-mobile-toc__pill.is-active .subject-mobile-toc__count {
+    color: var(--color-brand);
   }
 
   .subject-directory {
@@ -445,6 +725,7 @@ const totalSubjects = allTagStats.length;
 
   .subject-category {
     margin-top: 2.5rem;
+    scroll-margin-top: calc(var(--height-header) + 1.5rem);
   }
 
   .subject-category[hidden],
@@ -592,11 +873,21 @@ const totalSubjects = allTagStats.length;
   @media (max-width: 960px) {
     .subject-layout {
       grid-template-columns: 1fr;
-      gap: 2.25rem;
+      gap: 2rem;
     }
 
     .editorial-panel {
       position: static;
+      max-height: none;
+      overflow: visible;
+    }
+
+    .subject-toc {
+      display: none;
+    }
+
+    .subject-mobile-toc {
+      display: block;
     }
   }
 

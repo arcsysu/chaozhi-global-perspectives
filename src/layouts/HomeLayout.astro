@@ -3,12 +3,11 @@
  * HomeLayout.astro — Scientific Editorial 科学编辑式首页布局
  *
  * 被 / (第 1 页) 与 /page/[page]/ (第 2 页起) 共用。
- * 五大出版物叙事层次：
- * 1. Masthead（由 BaseLayout 渲染）
- * 2. Cover Story + Editors' Picks（67% / 33% 非对称双栏首屏视觉中心）
+ * 四大核心内容层次：
+ * 1. Masthead & Navigation（由 BaseLayout 渲染）
+ * 2. Cover Story + Editors' Picks（67% / 33% 非对称双栏，由 src/data/editorial.json 统一策展）
  * 3. Latest Perspectives（#latest-articles：1 篇横向头条 + 3 列编辑式网格 + 无刷新客户端分页）
- * 4. In Focus（深墨绿 #182524 视觉反差深度专题，基于真实文章合集）
- * 5. Frontline Archive（紧凑纯文字前沿档案索引）
+ * 4. Research Dossiers / In Focus（深墨绿 #182524 深度专题收束带，由 src/data/editorial.json + 公开专题系统驱动）
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Pagination from '@/components/Pagination.astro';
@@ -23,9 +22,9 @@ import {
   formatMonoDate,
   getArticleRubric,
   getArticleSecondaryMeta,
-  selectHeroEditorial,
 } from '@/utils/editorial';
-import { getAllVisibleFeatures, selectHomepageFeatures } from '@/utils/features';
+import { resolveHomepageCuration } from '@/utils/editorial-config';
+import { getAllVisibleFeatures } from '@/utils/features';
 import { FEATURE_STATUS_META } from '@/utils/feature-schema';
 
 interface Props {
@@ -34,33 +33,20 @@ interface Props {
 
 const { page = 1 } = Astro.props;
 const allArticles = await getMergedThumbnailedArticles();
-const { coverStory, editorsPicks, coverCaption } = selectHeroEditorial(allArticles);
+const visibleFeatures = await getAllVisibleFeatures();
+const curation = await resolveHomepageCuration(allArticles, visibleFeatures);
+const { coverStory, editorsPicks, coverCaption } = curation;
+const { primary: primaryFeature, secondary: secondaryFeatures } = curation.featureSelection;
 
-// 最新观察流：排除已置于首屏封面故事的同篇条目，避免首屏与下方网格紧邻重复
+// 最新观察流：仅排除已置于首屏封面故事的同篇条目，保证全站其余正式文章均可在最新观察及其分页中完整访问
 const streamArticles = coverStory
   ? allArticles.filter((a) => a.id !== coverStory.id)
   : allArticles;
 const result = paginate(streamArticles, page);
 
-const visibleFeatures = await getAllVisibleFeatures();
-const { primary: primaryFeature, secondary: secondaryFeatures } =
-  selectHomepageFeatures(visibleFeatures);
-
 function featureHref(slug: string): string {
   return withBase(`/features/${encodeURIComponent(slug)}/`);
 }
-
-// 前沿档案：优先选取第 2 页起的历史深度观察，展示档案广度、避免与上方第一页列表重叠
-const heroIds = new Set<string>([
-  ...(coverStory ? [coverStory.id] : []),
-  ...editorsPicks.map((a) => a.id),
-]);
-const deepArchivePool = streamArticles.slice(10).filter((a) => !heroIds.has(a.id));
-const frontlineArchive = (
-  deepArchivePool.length >= 6
-    ? deepArchivePool
-    : streamArticles.filter((a) => !heroIds.has(a.id))
-).slice(0, 8);
 
 function articleHref(article: MergedArticleMeta): string {
   const prefix = article.isDemo ? '/demo/' : '/articles/';
@@ -555,47 +541,6 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
       )}
     </div>
   </section>
-
-  {/* ════════════════════════════════════════════════════════════════
-      4. FRONTLINE ARCHIVE — 前沿档案（紧凑纯文字索引）
-      ════════════════════════════════════════════════════════════════ */}
-  {frontlineArchive.length > 0 && (
-    <section class="front-archive" aria-label="前沿档案">
-      <div class="container">
-        <div class="section-rule" aria-hidden="true"></div>
-
-        <header class="section-head">
-          <div class="section-head__titles">
-            <h2 class="section-head__zh">前沿档案</h2>
-            <span class="section-head__en">Frontline Archive</span>
-          </div>
-          <div class="section-head__aside">
-            <a href={withBase('/archive/')} class="section-head__link">查看完整时间归档 →</a>
-          </div>
-        </header>
-
-        <ol class="archive-index" role="list">
-          {frontlineArchive.map((item) => {
-            const rubric = getArticleRubric(item.tags);
-            const secondary = getArticleSecondaryMeta(item.tags);
-            return (
-              <li class="archive-index__row">
-                <a href={articleHref(item)} class="archive-index__link">
-                  <time class="archive-index__date" datetime={item.publishedAt}>
-                    {formatMonoDate(item.publishedAt)}
-                  </time>
-                  <span class="archive-index__rubric">{rubric}</span>
-                  <span class="archive-index__title">{item.title}</span>
-                  <span class="archive-index__entity">{secondary ?? ''}</span>
-                  <span class="archive-index__arrow" aria-hidden="true">↗</span>
-                </a>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
-    </section>
-  )}
 </BaseLayout>
 
 <script>
@@ -1348,7 +1293,7 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
     background-color: var(--color-deep);
     color: var(--color-deep-text);
     padding-block: clamp(3.5rem, 6vw, 5.25rem);
-    margin-block: clamp(1rem, 2vw, 2rem) clamp(3rem, 5vw, 4.5rem);
+    margin-block: clamp(1rem, 2vw, 2rem) 0;
     border-top: 1px solid rgba(244, 242, 236, 0.08);
     border-bottom: 1px solid rgba(244, 242, 236, 0.08);
   }
@@ -1670,95 +1615,6 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
   }
 
   /* ════════════════════════════════════════════════════════════════
-     4. FRONTLINE ARCHIVE — 前沿档案（紧凑纯文字索引）
-     ════════════════════════════════════════════════════════════════ */
-  .front-archive {
-    padding-bottom: 1rem;
-  }
-
-  .archive-index {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--color-border-strong);
-  }
-
-  .archive-index__row {
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  .archive-index__link {
-    display: grid;
-    grid-template-columns: 6.5rem 7.5rem minmax(0, 1fr) minmax(0, 10rem) 1.5rem;
-    align-items: baseline;
-    gap: 1.25rem;
-    padding-block: 1rem;
-    padding-inline: 0.4rem;
-    text-decoration: none;
-    color: inherit;
-    transition: background-color var(--transition-fast);
-  }
-
-  .archive-index__link:hover {
-    background-color: rgba(24, 24, 24, 0.03);
-  }
-
-  .archive-index__date {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-    letter-spacing: 0.04em;
-    color: var(--color-text-subtle);
-    white-space: nowrap;
-  }
-
-  .archive-index__rubric {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    color: var(--color-brand);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .archive-index__title {
-    font-family: var(--font-serif);
-    font-size: 1.03125rem;
-    font-weight: 600;
-    line-height: 1.45;
-    color: var(--color-heading);
-    transition: color var(--transition-fast);
-  }
-
-  .archive-index__entity {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    color: var(--color-text-subtle);
-    text-align: right;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .archive-index__arrow {
-    font-family: var(--font-mono);
-    font-size: 0.875rem;
-    color: var(--color-text-subtle);
-    text-align: right;
-    transition: transform var(--transition-fast), color var(--transition-fast);
-  }
-
-  .archive-index__link:hover .archive-index__title,
-  .archive-index__link:hover .archive-index__arrow {
-    color: var(--color-brand);
-  }
-
-  .archive-index__link:hover .archive-index__arrow {
-    transform: translate(3px, -3px);
-  }
-
-  /* ════════════════════════════════════════════════════════════════
      响应式布局（平板 ≤1024px / 手机 ≤768px）
      ════════════════════════════════════════════════════════════════ */
   @media (max-width: 1080px) {
@@ -1773,14 +1629,6 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
     .in-focus__grid {
       grid-template-columns: 1fr;
       gap: 2.5rem;
-    }
-
-    .archive-index__link {
-      grid-template-columns: 6rem 6.5rem minmax(0, 1fr) 1.5rem;
-    }
-
-    .archive-index__entity {
-      display: none;
     }
   }
 
@@ -1811,17 +1659,6 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
     }
 
     .section-head__count {
-      display: none;
-    }
-
-    .archive-index__link {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.3rem;
-      padding-block: 0.9rem;
-      padding-inline: 0;
-    }
-
-    .archive-index__arrow {
       display: none;
     }
 

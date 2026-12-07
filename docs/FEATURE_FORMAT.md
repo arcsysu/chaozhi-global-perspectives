@@ -252,9 +252,9 @@ futureDirections:                          # [可选] 未来值得继续关注�
 
 ## 13. 首页自动展示与回退逻辑
 
-首页深墨绿色专题区域由 `selectHomepageFeatures()` 自动驱动，无需人工反复改动组件代码：
+首页深墨绿色专题区域由 `src/data/editorial.json`（`featuredTopic`）与 `src/utils/editorial-config.ts` → `selectHomepageFeatures()` 协同驱动，详规范见 [`docs/EDITORIAL_FORMAT.md`](./EDITORIAL_FORMAT.md)：
 
-1. **人工指定重点专题**：优先匹配环境变量 `CHAOZHI_PINNED_FEATURE_SLUG` 指定的有效公开专题，或 `manifest.featured === true` 的有效公开专题；若指定目标不存在、未公开或已失效，自动记录诊断日志并回退；
+1. **人工指定重点专题**：当 `src/data/editorial.json` 中 `featuredTopic.mode === "manual"` 且 `topicId` 指向有效公开专题（支持稳定 `id` 或 `slug`）时优先展示；若指定目标不存在、未公开或属于不可在生产公开的候选专题，自动记录 `[editorial-config][REF]` 警告并回退（同样兼容可选 `manifest.featured === true`）；
 2. **正在研究的专题**（`publicStatus === "active"`），按 `lastPublicUpdateAt` 倒序取最新；
 3. **正在结题的公开专题**（`publicStatus === "concluding"`），按 `lastPublicUpdateAt` 倒序；
 4. **最近完成并归档的专题**（`publicStatus === "archived"`），按 `concludedAt || lastPublicUpdateAt` 倒序；

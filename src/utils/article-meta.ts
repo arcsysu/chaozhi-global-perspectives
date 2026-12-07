@@ -153,48 +153,222 @@ export function estimateReadingMinutes(markdown: string): number {
   return Math.max(2, mins);
 }
 
-/** 相关阅读推荐（依据共同标签与领域重合度，零虚构数据） */
-export function getRelatedArticles(
+/**
+ * 标签匹配归一化辅助函数（仅用于相关性计算，绝不改写原始展示标签）：
+ * 1. 去除末尾括号国家/地区标注（如「戈登贝尔奖（美国）」与「戈登贝尔奖」归一为同一项目核）；
+ * 2. 对已核实的历史命名变体（如「创世纪计划 Genesis Mission」与「创世纪计划」）和紧耦合学科同义词
+ *    （如「核聚变」↔「聚变」、「材料模拟」↔「材料科学」）做有限语义对齐。
+ */
+const DOMAIN_CANONICAL_MAP: Record<string, string> = {
+  核聚变: '聚变',
+  聚变: '聚变',
+  材料模拟: '材料科学',
+  材料科学: '材料科学',
+  蛋白质结构: '生物医药',
+  生物医药: '生物医药',
+  天气预报: '气候预测',
+  气候预测: '气候预测',
+};
+
+const PROJECT_CANONICAL_MAP: Record<string, string> = {
+  '创世纪计划 genesis mission': '创世纪计划',
+  创世纪计划: '创世纪计划',
+};
+
+const INSTITUTION_CANONICAL_MAP: Record<string, string> = {
+  '阿贡国家实验室 anl': '阿贡国家实验室',
+  '阿贡国家实验室 argonne': '阿贡国家实验室',
+};
+
+function normalizeTagCore(raw: string): string {
+  return raw
+    .replace(/（[^）]+）|\([^)]+\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function normalizeProjectKey(raw: string): string {
+  const core = normalizeTagCore(raw);
+  return PROJECT_CANONICAL_MAP[core] ?? core;
+}
+
+function normalizeDomainKey(raw: string): string {
+  const core = normalizeTagCore(raw);
+  return DOMAIN_CANONICAL_MAP[core] ?? core;
+}
+
+function normalizeInstitutionKey(raw: string): string {
+  const core = normalizeTagCore(raw);
+  return INSTITUTION_CANONICAL_MAP[core] ?? core;
+}
+
+export interface RelatedArticleOptions {
+  /** 与当前文章同属一个正式公开深度专题的其他文章 ID 集合（仅限正式公开专题） */
+  sharedOfficialFeatureArticleIds?: Set<string>;
+  /** 最多返回条数，默认 3 */
+  count?: number;
+  /** 最低相关性门槛（低于此值绝不强行填充无关文章） */
+  minScore?: number;
+}
+
+export interface ScoredRelatedArticle {
+  article: ArticleMeta;
+  score: number;
+  reasons: string[];
+}
+
+/**
+ * 相关观察延伸推荐算法（纯前端静态计算，语义加权 + 严格最低相关性门槛）：
+ * - 权重设计：
+ *   1. 同属一个正式公开深度专题：+10
+ *   2. 共同具体项目跟踪（项目核归一）：+9
+ *   3. 共同科学智能体/工具平台：+8
+ *   4. 共同具体科学领域（有限紧耦合学科对齐）：+7
+ *   5. 共同超级计算机系统：+4
+ *   6. 共同研究机构/高校（单篇上限 +6）：+3
+ *   7. 共同企业/政府机构/学会（辅助信号，单篇上限 +3，不能单独达标）：+1.5
+ * - 严禁仅因同属 HPC / AI / Science 宽泛大类而强行推荐；
+ * - 最低门槛 minScore = 5；不足 3 篇时仅返回真正相关篇数（0–3 篇），绝不凑数。
+ */
+export function getRelatedArticlesDetailed(
   current: ArticleMeta,
   allArticles: ArticleMeta[],
-  count = 3,
-): ArticleMeta[] {
-  const curFields = new Set(current.tags.科学领域 ?? []);
-  const curAgents = new Set(current.tags.科学智能体 ?? []);
-  const curProjects = new Set(current.tags.项目跟踪 ?? []);
-  const curSupers = new Set(current.tags.实施主体?.超级计算机 ?? []);
-  const curInsts = new Set([
-    ...(current.tags.实施主体?.研究机构 ?? []),
-    ...(current.tags.实施主体?.高校 ?? []),
-    ...(current.tags.实施主体?.企业 ?? []),
-  ]);
-  const currentPrimary = getPrimaryArticleDomain(current).key;
-  const currentDomains = new Set(getArticleDomains(current));
+  options: RelatedArticleOptions = {},
+): ScoredRelatedArticle[] {
+  const {
+    sharedOfficialFeatureArticleIds = new Set<string>(),
+    count = 3,
+    minScore = 5,
+  } = options;
 
-  return allArticles
-    .filter((a) => a.id !== current.id)
-    .map((a) => {
-      let score = 0;
-      for (const t of a.tags.科学领域 ?? []) if (curFields.has(t)) score += 6;
-      for (const t of a.tags.科学智能体 ?? []) if (curAgents.has(t)) score += 5;
-      for (const t of a.tags.项目跟踪 ?? []) if (curProjects.has(t)) score += 4;
-      for (const t of a.tags.实施主体?.超级计算机 ?? []) if (curSupers.has(t)) score += 3;
-      for (const t of [
-        ...(a.tags.实施主体?.研究机构 ?? []),
-        ...(a.tags.实施主体?.高校 ?? []),
-        ...(a.tags.实施主体?.企业 ?? []),
-      ]) {
-        if (curInsts.has(t)) score += 2;
+  const curProjects = new Set((current.tags.项目跟踪 ?? []).map(normalizeProjectKey));
+  const curAgents = new Set((current.tags.科学智能体 ?? []).map(normalizeTagCore));
+  const curFields = new Set((current.tags.科学领域 ?? []).map(normalizeDomainKey));
+  const curSupers = new Set((current.tags.实施主体?.超级计算机 ?? []).map(normalizeTagCore));
+  const curResearchInsts = new Set(
+    [
+      ...(current.tags.实施主体?.研究机构 ?? []),
+      ...(current.tags.实施主体?.高校 ?? []),
+    ].map(normalizeInstitutionKey),
+  );
+  const curAuxOrgs = new Set(
+    [
+      ...(current.tags.实施主体?.企业 ?? []),
+      ...(current.tags.实施主体?.政府机构 ?? []),
+      ...(current.tags.实施主体?.学会 ?? []),
+    ].map(normalizeTagCore),
+  );
+
+  const scored: ScoredRelatedArticle[] = [];
+
+  for (const candidate of allArticles) {
+    if (candidate.id === current.id) continue;
+
+    let score = 0;
+    const reasons: string[] = [];
+
+    if (sharedOfficialFeatureArticleIds.has(candidate.id)) {
+      score += 10;
+      reasons.push('同属正式深度专题');
+    }
+
+    const matchedProjects = new Set<string>();
+    for (const raw of candidate.tags.项目跟踪 ?? []) {
+      const k = normalizeProjectKey(raw);
+      if (k && curProjects.has(k) && !matchedProjects.has(k)) {
+        matchedProjects.add(k);
+        score += 9;
+        reasons.push(`项目:${raw}`);
       }
-      if (getPrimaryArticleDomain(a).key === currentPrimary) score += 2.5;
-      for (const d of getArticleDomains(a)) if (currentDomains.has(d)) score += 1;
-      return { article: a, score };
-    })
+    }
+
+    const matchedAgents = new Set<string>();
+    for (const raw of candidate.tags.科学智能体 ?? []) {
+      const k = normalizeTagCore(raw);
+      if (k && curAgents.has(k) && !matchedAgents.has(k)) {
+        matchedAgents.add(k);
+        score += 8;
+        reasons.push(`智能体:${raw}`);
+      }
+    }
+
+    const matchedFields = new Set<string>();
+    for (const raw of candidate.tags.科学领域 ?? []) {
+      const k = normalizeDomainKey(raw);
+      if (k && curFields.has(k) && !matchedFields.has(k)) {
+        matchedFields.add(k);
+        score += 7;
+        reasons.push(`领域:${raw}`);
+      }
+    }
+
+    const matchedSupers = new Set<string>();
+    for (const raw of candidate.tags.实施主体?.超级计算机 ?? []) {
+      const k = normalizeTagCore(raw);
+      if (k && curSupers.has(k) && !matchedSupers.has(k)) {
+        matchedSupers.add(k);
+        score += 4;
+        reasons.push(`超算:${raw}`);
+      }
+    }
+
+    let instScore = 0;
+    const matchedInsts = new Set<string>();
+    for (const raw of [
+      ...(candidate.tags.实施主体?.研究机构 ?? []),
+      ...(candidate.tags.实施主体?.高校 ?? []),
+    ]) {
+      const k = normalizeInstitutionKey(raw);
+      if (k && curResearchInsts.has(k) && !matchedInsts.has(k)) {
+        matchedInsts.add(k);
+        if (instScore < 6) {
+          instScore += 3;
+          reasons.push(`机构:${raw}`);
+        }
+      }
+    }
+    score += instScore;
+
+    let auxScore = 0;
+    const matchedAux = new Set<string>();
+    for (const raw of [
+      ...(candidate.tags.实施主体?.企业 ?? []),
+      ...(candidate.tags.实施主体?.政府机构 ?? []),
+      ...(candidate.tags.实施主体?.学会 ?? []),
+    ]) {
+      const k = normalizeTagCore(raw);
+      if (k && curAuxOrgs.has(k) && !matchedAux.has(k)) {
+        matchedAux.add(k);
+        if (auxScore < 3) {
+          auxScore += 1.5;
+          reasons.push(`关联主体:${raw}`);
+        }
+      }
+    }
+    score += auxScore;
+
+    if (score >= minScore) {
+      scored.push({ article: candidate, score, reasons });
+    }
+  }
+
+  return scored
     .sort(
       (a, b) =>
         b.score - a.score ||
         (a.article.publishedAt < b.article.publishedAt ? 1 : -1),
     )
-    .slice(0, count)
-    .map((x) => x.article);
+    .slice(0, count);
+}
+
+/** 相关阅读推荐（仅返回真正具有内容相关性的 0–3 篇文章） */
+export function getRelatedArticles(
+  current: ArticleMeta,
+  allArticles: ArticleMeta[],
+  countOrOptions: number | RelatedArticleOptions = 3,
+): ArticleMeta[] {
+  const opts: RelatedArticleOptions =
+    typeof countOrOptions === 'number' ? { count: countOrOptions } : countOrOptions;
+  return getRelatedArticlesDetailed(current, allArticles, opts).map((x) => x.article);
 }

@@ -22,7 +22,7 @@ import {
   getRelatedArticles,
 } from '@/utils/article-meta';
 import { withBase } from '@/utils/site';
-import { getFeaturesForArticle } from '@/utils/features';
+import { getFeaturesForArticle, getOfficialPublicFeatures } from '@/utils/features';
 import type { ArticleHeadMeta } from '@/layouts/ArticleLayout.astro';
 
 export async function getStaticPaths() {
@@ -67,7 +67,22 @@ const resolvedCover = data.coverImage
   : null;
 
 const currentMeta = allPublished.find((a) => a.id === id);
-const related = currentMeta ? getRelatedArticles(currentMeta, allPublished, 3) : [];
+const officialFeatures = await getOfficialPublicFeatures();
+const sharedOfficialFeatureArticleIds = new Set<string>();
+for (const f of officialFeatures) {
+  const ids = f.allRelatedArticles.map((r) => r.article.id);
+  if (ids.includes(id)) {
+    for (const otherId of ids) {
+      if (otherId !== id) sharedOfficialFeatureArticleIds.add(otherId);
+    }
+  }
+}
+const related = currentMeta
+  ? getRelatedArticles(currentMeta, allPublished, {
+      count: 3,
+      sharedOfficialFeatureArticleIds,
+    })
+  : [];
 const featureLinks = await getFeaturesForArticle(id);
 
 const meta: ArticleHeadMeta = {

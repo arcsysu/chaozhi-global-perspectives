@@ -15,7 +15,11 @@ import { getPublishedArticles } from '../utils/articles';
 import { formatZhDate } from '../utils/editorial';
 
 const baseUrl = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
-const pathname = Astro.url.pathname.replace(/\/$/, '') || '/';
+let pathname = Astro.url.pathname;
+if (baseUrl !== '/' && pathname.startsWith(baseUrl)) {
+  pathname = pathname.slice(baseUrl.length);
+}
+pathname = pathname.replace(/\/$/, '') || '/';
 
 const published = await getPublishedArticles();
 const latestDateLabel = published[0]?.publishedAt
@@ -76,6 +80,8 @@ function isActive(item: (typeof navItems)[number]): boolean {
                   href={withBase(item.path)}
                   class:list={['masthead__nav-link', { 'is-active': isActive(item) }]}
                   aria-current={isActive(item) ? 'page' : undefined}
+                  data-nav-id={item.id}
+                  data-match-prefix={item.matchPrefix ?? item.path}
                 >
                   {item.label}
                 </a>
@@ -143,6 +149,8 @@ function isActive(item: (typeof navItems)[number]): boolean {
                 href={withBase(item.path)}
                 class:list={['mobile-nav__link', { 'is-active': isActive(item) }]}
                 aria-current={isActive(item) ? 'page' : undefined}
+                data-nav-id={item.id}
+                data-match-prefix={item.matchPrefix ?? item.path}
               >
                 <span class="mobile-nav__index">{String(idx + 1).padStart(2, '0')}</span>
                 <span class="mobile-nav__label">{item.label}</span>
@@ -157,56 +165,38 @@ function isActive(item: (typeof navItems)[number]): boolean {
 </header>
 
 <script>
-  interface NavItemClient {
-    label: string;
-    path: string;
-    matchPrefix: string;
-  }
-
-  const NAV_ITEMS: NavItemClient[] = [
-    { label: '首页', path: '/', matchPrefix: '/' },
-    { label: '高性能计算', path: '/sections/hpc/', matchPrefix: '/sections/hpc' },
-    { label: '人工智能', path: '/sections/ai/', matchPrefix: '/sections/ai' },
-    { label: '科学探索', path: '/sections/science/', matchPrefix: '/sections/science' },
-    { label: '深度专题', path: '/features/', matchPrefix: '/features' },
-    { label: '主题索引', path: '/topics/', matchPrefix: '/topics' },
-    { label: '时间归档', path: '/archive/', matchPrefix: '/archive' },
-    { label: '关于', path: '/about/', matchPrefix: '/about' },
-  ];
-
   const BASE_URL = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
 
-  function navItemIsActive(item: NavItemClient, pathname: string): boolean {
-    let rel = pathname;
+  function normalizePathname(rawPathname: string): string {
+    let rel = rawPathname;
     if (BASE_URL !== '/' && rel.startsWith(BASE_URL)) {
       rel = rel.slice(BASE_URL.length);
     }
-    rel = rel.replace(/\/$/, '') || '/';
-    const prefix = (item.matchPrefix ?? item.path).replace(/\/$/, '') || '/';
+    return rel.replace(/\/$/, '') || '/';
+  }
+
+  function matchPrefixIsActive(rawPrefix: string, pathname: string): boolean {
+    const rel = normalizePathname(pathname);
+    const prefix = (rawPrefix || '/').replace(/\/$/, '') || '/';
     if (prefix === '/') return rel === '/' || rel.startsWith('/page/');
     return rel === prefix || rel.startsWith(prefix + '/');
   }
 
+  /**
+   * 基于每个链接自身的稳定 data-match-prefix 匹配当前路由，
+   * 彻底杜绝依赖数组下标或重复客户端配置造成的导航高亮错位。
+   */
   function syncHeaderForCurrentPage(): void {
     const headerEl = document.getElementById('site-header');
     if (!headerEl) return;
     const pathname = window.location.pathname;
 
-    const desktopLinks = headerEl.querySelectorAll<HTMLAnchorElement>('.masthead__nav-link');
-    desktopLinks.forEach((link, i) => {
-      const item = NAV_ITEMS[i];
-      if (!item) return;
-      const active = navItemIsActive(item, pathname);
-      link.classList.toggle('is-active', active);
-      if (active) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
-    });
-
-    const mobileLinks = headerEl.querySelectorAll<HTMLAnchorElement>('.mobile-nav__link');
-    mobileLinks.forEach((link, i) => {
-      const item = NAV_ITEMS[i];
-      if (!item) return;
-      const active = navItemIsActive(item, pathname);
+    const allNavLinks = headerEl.querySelectorAll<HTMLAnchorElement>(
+      '.masthead__nav-link[data-match-prefix], .mobile-nav__link[data-match-prefix]',
+    );
+    allNavLinks.forEach((link) => {
+      const prefix = link.dataset.matchPrefix ?? '/';
+      const active = matchPrefixIsActive(prefix, pathname);
       link.classList.toggle('is-active', active);
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -284,6 +274,8 @@ function isActive(item: (typeof navItems)[number]): boolean {
   }
 
   document.addEventListener('astro:page-load', resetHeaderForNavigation);
+  window.addEventListener('popstate', syncHeaderForCurrentPage);
+  syncHeaderForCurrentPage();
 
   // ── 统一返回上一页导航（覆盖文章顶部返回按钮与精简阅读栏返回按钮） ──
   const SITE_HISTORY_KEY = '__site';

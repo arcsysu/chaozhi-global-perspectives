@@ -237,7 +237,7 @@ const isDemo = meta.isDemo ?? false;
               全部主题索引 ↗
             </a>
           </div>
-          <div class="related-band__grid">
+          <div class="related-band__grid" data-count={String(related.length)}>
             {related.map((item) => (
               <article class="related-item">
                 <time class="related-item__date v4-mono" datetime={item.publishedAt}>
@@ -708,6 +708,14 @@ const isDemo = meta.isDemo ?? false;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 2rem;
+  }
+
+  .related-band__grid[data-count='1'] {
+    grid-template-columns: minmax(0, 42rem);
+  }
+
+  .related-band__grid[data-count='2'] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .related-item {

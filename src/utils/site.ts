@@ -28,6 +28,8 @@ export interface SiteMeta {
 }
 
 export interface NavItem {
+  /** 稳定导航标识（与数组顺序解耦，用于客户端路由高亮与测试定位） */
+  id: string;
   /** 显示名称 */
   label: string;
   /** 英文副标（用于移动端抽屉或辅助语义） */
@@ -55,14 +57,14 @@ export const site: SiteMeta = {
  * 保留原有 /topics/、/archive/、/about/ 路由，新增三大领域频道 /sections/{hpc,ai,science}/
  */
 export const navItems: NavItem[] = [
-  { label: '首页', labelEn: 'Front Page', path: '/', matchPrefix: '/' },
-  { label: '高性能计算', labelEn: 'Computing', path: '/sections/hpc/', matchPrefix: '/sections/hpc' },
-  { label: '人工智能', labelEn: 'AI & Agents', path: '/sections/ai/', matchPrefix: '/sections/ai' },
-  { label: '科学探索', labelEn: 'Science', path: '/sections/science/', matchPrefix: '/sections/science' },
-  { label: '深度专题', labelEn: 'Research Dossiers', path: '/features/', matchPrefix: '/features' },
-  { label: '主题索引', labelEn: 'Topics', path: '/topics/', matchPrefix: '/topics' },
-  { label: '时间归档', labelEn: 'Archive', path: '/archive/', matchPrefix: '/archive' },
-  { label: '关于', labelEn: 'About', path: '/about/', matchPrefix: '/about' },
+  { id: 'home', label: '首页', labelEn: 'Front Page', path: '/', matchPrefix: '/' },
+  { id: 'hpc', label: '高性能计算', labelEn: 'Computing', path: '/sections/hpc/', matchPrefix: '/sections/hpc' },
+  { id: 'ai', label: '人工智能', labelEn: 'AI & Agents', path: '/sections/ai/', matchPrefix: '/sections/ai' },
+  { id: 'science', label: '科学探索', labelEn: 'Science', path: '/sections/science/', matchPrefix: '/sections/science' },
+  { id: 'features', label: '深度专题', labelEn: 'Research Dossiers', path: '/features/', matchPrefix: '/features' },
+  { id: 'topics', label: '主题索引', labelEn: 'Topics', path: '/topics/', matchPrefix: '/topics' },
+  { id: 'archive', label: '时间归档', labelEn: 'Archive', path: '/archive/', matchPrefix: '/archive' },
+  { id: 'about', label: '关于', labelEn: 'About', path: '/about/', matchPrefix: '/about' },
 ];
 
 /**

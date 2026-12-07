@@ -27,26 +27,10 @@ export interface SectionDefinition {
   match: (article: MergedArticleMeta) => boolean;
 }
 
-export interface InFocusConfig {
-  rubricZh: string;
-  rubricEn: string;
-  titleEn: string;
-  titleZh: string;
-  lead: string;
-  ctaLabel: string;
-  ctaPath: string;
-  articleIds: string[];
-  featuredPlateArticleId: string;
-  plateCaption: string;
-}
-
 /**
- * 封面故事首选 ID（太阳黑子碰撞与强耀斑：高质量多波段科学模拟可视化）
- * 若该文章不存在或未发布，自动回退为最新带封面图的文章。
+ * 封面故事精选图注映射（用于首页封面图下方出版物图注，不干预封面选篇逻辑；
+ * 封面故事选篇由 src/data/editorial.json + src/utils/editorial-config.ts 统一控制）
  */
-export const COVER_STORY_PREFERRED_ID =
-  'ncar-derecho-muram-sunspot-collision-flares';
-
 export const COVER_STORY_FIG_CAPTIONS: Record<string, string> = {
   'ncar-derecho-muram-sunspot-collision-flares':
     'FIG. 01 — MURaM 辐射磁流体力学模拟：双太阳黑子碰撞触发日冕强耀斑的多波段极紫外合成视图',
@@ -57,8 +41,8 @@ export const COVER_STORY_FIG_CAPTIONS: Record<string, string> = {
 };
 
 /**
- * 编辑精选首选 ID 列表（覆盖生命科学、核聚变、量子算法智能体与粒子物理四大方向，
- * 避开最新观察首屏顶部条目，形成错落丰富的内容矩阵）
+ * 编辑精选临时兼容回退 ID 列表（仅当 src/data/editorial.json 的 editorsPicks.articleIds 为空
+ * 或有效条目不足 4 条时作为临时回退保障；正式精选由 editorial.json 驱动）
  */
 export const EDITORS_PICKS_PREFERRED_IDS = [
   'el-capitan-elmerfold-protein-structures',
@@ -66,27 +50,6 @@ export const EDITORS_PICKS_PREFERRED_IDS = [
   'gemini-agents-verified-quantum-algorithms',
   'alcf-aurora-sbnd-first-physics',
 ];
-
-/**
- * 深度专题（In Focus）编排：基于站内真实文章构建“下一代超算与自主科研智能体”专题
- */
-export const IN_FOCUS_CONFIG: InFocusConfig = {
-  rubricZh: '深度专题',
-  rubricEn: 'IN FOCUS · DOSSIER 01',
-  titleEn: 'Exascale Computing & Autonomous Scientific Discovery',
-  titleZh: '下一代超算与自主科研智能体',
-  lead: '当百亿亿次算力与科学基础模型、自主实验智能体汇流，科学研究正从离散的数值模拟迈向持续闭环的发现基础设施。本专题汇编近期围绕“创世纪计划”、实时模拟智能体与大规模科学 AI 平台的关键观察。',
-  ctaLabel: '进入人工智能与科学智能频道',
-  ctaPath: '/sections/ai/',
-  articleIds: [
-    'lux-ornl-genesis-mission-ai-factory',
-    'kyoto-dem-mcp-live-agents',
-    'nersc-doudna-berkeley-science-ai-platform',
-  ],
-  featuredPlateArticleId: 'aurora-frontier-fusion-blanket-exascale',
-  plateCaption:
-    'PLATE II — 聚变包层磁流体力学模拟截面 · Aurora & Frontier 百亿亿次协同计算',
-};
 
 /**
  * 三大领域频道定义（严格基于现有四类标签体系与真实文章关键词）
@@ -182,101 +145,6 @@ export function getArticleSecondaryMeta(tags: CategorizedTags): string | null {
     return inst[0].split(/\s+/)[0];
   }
   return null;
-}
-
-/**
- * 编排首页封面故事与编辑精选（带完整回退逻辑）
- */
-export function selectHeroEditorial(articles: MergedArticleMeta[]): {
-  coverStory: MergedArticleMeta | null;
-  editorsPicks: MergedArticleMeta[];
-  coverCaption: string;
-} {
-  if (articles.length === 0) {
-    return { coverStory: null, editorsPicks: [], coverCaption: '' };
-  }
-
-  const byId = new Map(articles.map((a) => [a.id, a]));
-  const coverStory =
-    byId.get(COVER_STORY_PREFERRED_ID) ??
-    articles.find((a) => a.coverImage !== null) ??
-    articles[0];
-
-  const picks: MergedArticleMeta[] = [];
-  const used = new Set<string>([coverStory.id]);
-
-  for (const id of EDITORS_PICKS_PREFERRED_IDS) {
-    const found = byId.get(id);
-    if (found && !used.has(found.id)) {
-      picks.push(found);
-      used.add(found.id);
-    }
-  }
-
-  for (const article of articles) {
-    if (picks.length >= 4) break;
-    if (!used.has(article.id)) {
-      picks.push(article);
-      used.add(article.id);
-    }
-  }
-
-  const coverCaption =
-    COVER_STORY_FIG_CAPTIONS[coverStory.id] ??
-    `FIG. 01 — ${getArticleRubric(coverStory.tags)} · 前沿计算与科学观察`;
-
-  return {
-    coverStory,
-    editorsPicks: picks.slice(0, 4),
-    coverCaption,
-  };
-}
-
-/**
- * 编排深度专题的真实文章集合与配图
- */
-export function selectInFocus(articles: MergedArticleMeta[]): {
-  config: InFocusConfig;
-  dossierArticles: MergedArticleMeta[];
-  plateImage: string | null;
-  plateArticle: MergedArticleMeta | null;
-} {
-  const byId = new Map(articles.map((a) => [a.id, a]));
-  const dossierArticles: MergedArticleMeta[] = [];
-  const used = new Set<string>();
-
-  for (const id of IN_FOCUS_CONFIG.articleIds) {
-    const found = byId.get(id);
-    if (found && !used.has(found.id)) {
-      dossierArticles.push(found);
-      used.add(found.id);
-    }
-  }
-
-  if (dossierArticles.length < 3) {
-    const aiDesk = getSectionBySlug('ai');
-    const candidates = aiDesk ? articles.filter(aiDesk.match) : articles;
-    for (const a of candidates) {
-      if (dossierArticles.length >= 3) break;
-      if (!used.has(a.id)) {
-        dossierArticles.push(a);
-        used.add(a.id);
-      }
-    }
-  }
-
-  const plateArticle =
-    byId.get(IN_FOCUS_CONFIG.featuredPlateArticleId) ??
-    dossierArticles.find((a) => a.coverImage) ??
-    articles.find((a) => a.coverImage) ??
-    null;
-
-  return {
-    config: IN_FOCUS_CONFIG,
-    dossierArticles,
-    plateImage: plateArticle?.coverImage ?? null,
-    plateArticle,
-  };
 }
 
 /**

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "version": 1,
+  "coverStory": {
+    "mode": "auto",
+    "articleId": null
+  },
+  "editorsPicks": {
+    "mode": "auto",
+    "articleIds": []
+  },
+  "featuredTopic": {
+    "mode": "auto",
+    "topicId": null
+  }
+}

@@ -48,8 +48,8 @@ const hasCurrentPerspective = Boolean(feature.currentPerspective);
 const hasBaseline = Boolean(feature.baseline);
 const hasQuestions = feature.manifest.researchQuestions.length > 0;
 const hasRecords = feature.records.length > 0;
-const hasArticles =
-  feature.researchArticles.length > 0 || feature.backgroundArticles.length > 0;
+const hasResearchArticles = feature.researchArticles.length > 0;
+const hasBackgroundArticles = feature.backgroundArticles.length > 0;
 const hasEvolution = feature.perspectives.length > 1;
 const hasEvidence = feature.evidence.length > 0;
 
@@ -67,7 +67,11 @@ if (hasGuide) {
   rawChapters.push({ id: 'guide', label: '专题导读', en: 'Guide & Scope' });
 }
 if (hasCurrentPerspective) {
-  rawChapters.push({ id: 'current-perspective', label: '当前观点', en: 'Current Perspective' });
+  rawChapters.push({
+    id: 'current-perspective',
+    label: feature.isCandidatePreview ? '初步观点' : '当前观点',
+    en: feature.isCandidatePreview ? 'Preliminary Analysis' : 'Current Perspective',
+  });
 }
 if (hasBaseline) {
   rawChapters.push({ id: 'baseline', label: '研究基线', en: 'Research Baseline' });
@@ -78,15 +82,14 @@ if (hasQuestions) {
 if (hasRecords) {
   rawChapters.push({ id: 'records', label: '研究进展', en: 'Research Log' });
 }
-if (hasArticles) {
-  rawChapters.push({
-    id: 'articles',
-    label: feature.researchArticles.length > 0 ? '专题文章' : '前期材料',
-    en: feature.researchArticles.length > 0 ? 'Articles & Materials' : 'Background Articles',
-  });
+if (hasResearchArticles) {
+  rawChapters.push({ id: 'research-articles', label: '专题文章', en: 'Research Dispatches' });
 }
 if (hasEvolution) {
   rawChapters.push({ id: 'evolution', label: '观点演变', en: 'Perspective History' });
+}
+if (hasBackgroundArticles) {
+  rawChapters.push({ id: 'background-articles', label: '前期材料', en: 'Background Reading' });
 }
 if (hasEvidence) {
   rawChapters.push({ id: 'evidence', label: '研究资料', en: 'Evidence & Sources' });
@@ -365,7 +368,7 @@ const featuresIndexHref = withBase('/features/');
             </section>
           )}
 
-          {/* ── 当前研究观点（严格引用 currentPerspectiveId 指向的已公开版本） ── */}
+          {/* ── 当前研究观点 / 候选初步分析（视觉优先级高于基线与背景材料） ── */}
           {hasCurrentPerspective && feature.currentPerspective && (
             <section
               class="dossier-section"
@@ -377,8 +380,12 @@ const featuresIndexHref = withBase('/features/');
                   <span class="dossier-section__num dos-mono">
                     {chapterNum('current-perspective')}
                   </span>
-                  <h2 id="heading-current-perspective" class="dossier-section__title">当前研究观点</h2>
-                  <span class="dossier-section__en">Current Perspective</span>
+                  <h2 id="heading-current-perspective" class="dossier-section__title">
+                    {feature.isCandidatePreview ? '初步研究观点' : '当前研究观点'}
+                  </h2>
+                  <span class="dossier-section__en">
+                    {feature.isCandidatePreview ? 'Preliminary Analysis' : 'Current Perspective'}
+                  </span>
                 </div>
                 <span class="dossier-section__tag dos-mono">
                   {feature.currentPerspective.versionLabel}
@@ -388,12 +395,20 @@ const featuresIndexHref = withBase('/features/');
               <div class="perspective-card">
                 <div class="perspective-card__meta">
                   <span class="perspective-card__ver dos-mono">
-                    VIEWPOINT · {feature.currentPerspective.versionLabel}
+                    {feature.isCandidatePreview ? 'PRELIMINARY · ' : 'VIEWPOINT · '}
+                    {feature.currentPerspective.versionLabel}
                   </span>
                   <span class="perspective-card__date dos-mono">
-                    更新于 {formatMonoDate(feature.currentPerspective.publishedAt)}
+                    形成于 {formatMonoDate(feature.currentPerspective.publishedAt)}
                   </span>
                 </div>
+
+                {feature.isCandidatePreview && (
+                  <p class="perspective-card__candidate-note">
+                    <strong>候选初步分析声明：</strong>
+                    以下分析基于站内既有公开资料与原始论文梳理而成，仅代表开发验证阶段的初步跨案例归纳，尚未经正式专题立项与成果审核流程。
+                  </p>
+                )}
 
                 <p class="perspective-card__summary">{feature.currentPerspective.summary}</p>
 
@@ -416,7 +431,7 @@ const featuresIndexHref = withBase('/features/');
                     )}
                     {feature.currentPerspective.uncertainties.length > 0 && (
                       <div class="perspective-subblock perspective-subblock--uncertain">
-                        <h3>UNCERTAINTIES / 尚存不确定性</h3>
+                        <h3>UNCERTAINTIES / 研究局限与尚存不确定性</h3>
                         <ul>
                           {feature.currentPerspective.uncertainties.map((item) => (
                             <li>{item}</li>
@@ -427,11 +442,18 @@ const featuresIndexHref = withBase('/features/');
                   </div>
                 )}
 
-                {hasEvolution && (
+                {(hasEvolution || hasEvidence) && (
                   <div class="perspective-card__foot">
-                    <a href="#evolution" class="perspective-card__history-link">
-                      查看完整观点演变记录（共 {feature.perspectives.length} 个版本） →
-                    </a>
+                    {hasEvidence && (
+                      <a href="#evidence" class="perspective-card__evidence-link">
+                        核对原始研究资料（{feature.evidence.length} 条） ↓
+                      </a>
+                    )}
+                    {hasEvolution && (
+                      <a href="#evolution" class="perspective-card__history-link">
+                        查看完整观点演变记录（共 {feature.perspectives.length} 个版本） →
+                      </a>
+                    )}
                   </div>
                 )}
               </div>
@@ -680,92 +702,57 @@ const featuresIndexHref = withBase('/features/');
             </section>
           )}
 
-          {/* ── 专题文章与前期研究材料（严格区分 research vs background） ── */}
-          {hasArticles && (
-            <section class="dossier-section" id="articles" aria-labelledby="heading-articles">
+          {/* ── 专题研究文章（仅展示本专题实际产出的正式文章 role='research'） ── */}
+          {hasResearchArticles && (
+            <section
+              class="dossier-section"
+              id="research-articles"
+              aria-labelledby="heading-research-articles"
+            >
               <div class="dossier-section__head">
                 <div class="dossier-section__title-wrap">
-                  <span class="dossier-section__num dos-mono">{chapterNum('articles')}</span>
-                  <h2 id="heading-articles" class="dossier-section__title">
-                    {feature.researchArticles.length > 0 ? '专题文章与研究材料' : '前期研究材料'}
-                  </h2>
-                  <span class="dossier-section__en">
-                    {feature.researchArticles.length > 0
-                      ? 'Dossier Articles & Background'
-                      : 'Background Reading'}
+                  <span class="dossier-section__num dos-mono">
+                    {chapterNum('research-articles')}
                   </span>
+                  <h2 id="heading-research-articles" class="dossier-section__title">专题研究文章</h2>
+                  <span class="dossier-section__en">Research Dispatches</span>
                 </div>
+                <span class="dossier-section__tag dos-mono">
+                  {feature.researchArticles.length} PUBLISHED
+                </span>
               </div>
 
-              {feature.researchArticles.length > 0 && (
-                <div class="articles-subgroup">
-                  <div class="articles-subgroup__head">
-                    <h3 class="articles-subgroup__title">
-                      RESEARCH DISPATCHES / 专题研究文章（{feature.researchArticles.length}）
-                    </h3>
-                    <span class="articles-subgroup__hint">本专题研究过程中形成的正式发布文章</span>
-                  </div>
-                  <ol class="dossier-articles-list" role="list">
-                    {feature.researchArticles.map(({ article, note }) => (
-                      <li class="dossier-article-row">
-                        <a
-                          href={withBase(`/articles/${encodeURIComponent(article.id)}/`)}
-                          class="dossier-article-row__link"
-                        >
-                          <div class="dossier-article-row__meta dos-mono">
-                            <span class="dossier-article-row__role dossier-article-row__role--research">
-                              专题研究产出
-                            </span>
-                            <span>{getArticleRubric(article.tags)}</span>
-                            <time datetime={article.publishedAt}>
-                              {formatMonoDate(article.publishedAt)}
-                            </time>
-                          </div>
-                          <h4 class="dossier-article-row__title">{article.title}</h4>
-                          <p class="dossier-article-row__summary">{article.summary}</p>
-                          {note && <p class="dossier-article-row__note">专题关联说明：{note}</p>}
-                        </a>
-                      </li>
-                    ))}
-                  </ol>
+              <div class="articles-subgroup">
+                <div class="articles-subgroup__head">
+                  <h3 class="articles-subgroup__title">
+                    RESEARCH DISPATCHES / 专题研究产出（{feature.researchArticles.length}）
+                  </h3>
+                  <span class="articles-subgroup__hint">本专题研究过程中形成的正式发布文章</span>
                 </div>
-              )}
-
-              {feature.backgroundArticles.length > 0 && (
-                <div class="articles-subgroup">
-                  <div class="articles-subgroup__head">
-                    <h3 class="articles-subgroup__title articles-subgroup__title--bg">
-                      BACKGROUND MATERIALS / 前期研究材料（{feature.backgroundArticles.length}）
-                    </h3>
-                    <span class="articles-subgroup__hint">
-                      专题启动前站内已发布的相关历史报道，作为前期研究参考（非本专题新产出）
-                    </span>
-                  </div>
-                  <ol class="dossier-articles-list" role="list">
-                    {feature.backgroundArticles.map(({ article, note }) => (
-                      <li class="dossier-article-row">
-                        <a
-                          href={withBase(`/articles/${encodeURIComponent(article.id)}/`)}
-                          class="dossier-article-row__link"
-                        >
-                          <div class="dossier-article-row__meta dos-mono">
-                            <span class="dossier-article-row__role dossier-article-row__role--background">
-                              前期背景材料
-                            </span>
-                            <span>{getArticleRubric(article.tags)}</span>
-                            <time datetime={article.publishedAt}>
-                              {formatMonoDate(article.publishedAt)}
-                            </time>
-                          </div>
-                          <h4 class="dossier-article-row__title">{article.title}</h4>
-                          <p class="dossier-article-row__summary">{article.summary}</p>
-                          {note && <p class="dossier-article-row__note">引用缘由：{note}</p>}
-                        </a>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              )}
+                <ol class="dossier-articles-list" role="list">
+                  {feature.researchArticles.map(({ article, note }) => (
+                    <li class="dossier-article-row">
+                      <a
+                        href={withBase(`/articles/${encodeURIComponent(article.id)}/`)}
+                        class="dossier-article-row__link"
+                      >
+                        <div class="dossier-article-row__meta dos-mono">
+                          <span class="dossier-article-row__role dossier-article-row__role--research">
+                            专题研究产出
+                          </span>
+                          <span>{getArticleRubric(article.tags)}</span>
+                          <time datetime={article.publishedAt}>
+                            {formatMonoDate(article.publishedAt)}
+                          </time>
+                        </div>
+                        <h4 class="dossier-article-row__title">{article.title}</h4>
+                        <p class="dossier-article-row__summary">{article.summary}</p>
+                        {note && <p class="dossier-article-row__note">专题关联说明：{note}</p>}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             </section>
           )}
 
@@ -844,6 +831,62 @@ const featuresIndexHref = withBase('/features/');
                   );
                 })}
               </ol>
+            </section>
+          )}
+
+          {/* ── 前期研究材料（专题启动前已有相关历史文章 role='background'） ── */}
+          {hasBackgroundArticles && (
+            <section
+              class="dossier-section"
+              id="background-articles"
+              aria-labelledby="heading-background-articles"
+            >
+              <div class="dossier-section__head">
+                <div class="dossier-section__title-wrap">
+                  <span class="dossier-section__num dos-mono">
+                    {chapterNum('background-articles')}
+                  </span>
+                  <h2 id="heading-background-articles" class="dossier-section__title">前期研究材料</h2>
+                  <span class="dossier-section__en">Background Reading</span>
+                </div>
+                <span class="dossier-section__tag dos-mono">
+                  {feature.backgroundArticles.length} BACKGROUND
+                </span>
+              </div>
+
+              <div class="articles-subgroup">
+                <div class="articles-subgroup__head">
+                  <h3 class="articles-subgroup__title articles-subgroup__title--bg">
+                    BACKGROUND MATERIALS / 前期背景报道（{feature.backgroundArticles.length}）
+                  </h3>
+                  <span class="articles-subgroup__hint">
+                    专题启动前站内已发布的相关历史报道，仅作线索与背景参考（非独立科学证据，非本专题新产出）
+                  </span>
+                </div>
+                <ol class="dossier-articles-list" role="list">
+                  {feature.backgroundArticles.map(({ article, note }) => (
+                    <li class="dossier-article-row">
+                      <a
+                        href={withBase(`/articles/${encodeURIComponent(article.id)}/`)}
+                        class="dossier-article-row__link"
+                      >
+                        <div class="dossier-article-row__meta dos-mono">
+                          <span class="dossier-article-row__role dossier-article-row__role--background">
+                            前期背景材料
+                          </span>
+                          <span>{getArticleRubric(article.tags)}</span>
+                          <time datetime={article.publishedAt}>
+                            {formatMonoDate(article.publishedAt)}
+                          </time>
+                        </div>
+                        <h4 class="dossier-article-row__title">{article.title}</h4>
+                        <p class="dossier-article-row__summary">{article.summary}</p>
+                        {note && <p class="dossier-article-row__note">引用缘由：{note}</p>}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
             </section>
           )}
 

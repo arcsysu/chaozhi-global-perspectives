@@ -398,6 +398,16 @@
   color: var(--color-text-subtle);
 }
 
+.perspective-card__candidate-note {
+  margin: 0 0 1.05rem;
+  padding: 0.65rem 0.9rem;
+  background-color: #f4eedf;
+  border-left: 2px solid #8a641d;
+  font-size: 0.81rem;
+  line-height: 1.62;
+  color: #534321;
+}
+
 .perspective-card__summary {
   margin: 0 0 1.2rem;
   font-family: var(--font-serif);
@@ -450,7 +460,23 @@
   padding-top: 0.85rem;
   border-top: 1px solid var(--dos-border-subtle);
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem 1.25rem;
+}
+
+.perspective-card__evidence-link {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--dos-deep);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(24, 37, 36, 0.28);
+}
+
+.perspective-card__evidence-link:hover {
+  color: var(--dos-accent);
+  border-color: var(--dos-accent);
 }
 
 .perspective-card__history-link {
