@@ -1,0 +1,1110 @@
+---
+/**
+ * 深度专题详情页 (/features/[slug]/) — Research Dossier Detail
+ *
+ * 融合 V1 深墨绿专题封面视觉 × V2 三栏学术出版物长文阅读架构。
+ * 严格遵循渐进式展示原则：
+ * - 所有章节导航与页面区块仅在存在真实公开数据时动态生成，绝无空白占位或虚假内容；
+ * - 已归档专题自动将「结题报告」提升至首章，同时完整保留基线、历史观点、进展与文章；
+ * - 未审核结题报告在 concluding 状态下严格禁止公开；
+ * - 严格区分 research（专题研究产出）与 background（前期历史材料）。
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ReadingProgressBar from '@/components/ReadingProgressBar.astro';
+import CopyLinkButton from '@/components/CopyLinkButton.astro';
+import FeatureStatusBadge from '@/components/FeatureStatusBadge.astro';
+import FeatureCoverFallback from '@/components/FeatureCoverFallback.astro';
+import '@/styles/article-prose.css';
+import '@/styles/feature-detail.css';
+import { withBase } from '@/utils/site';
+import { formatMonoDate, getArticleRubric } from '@/utils/editorial';
+import { getAllVisibleFeatures, type FeatureDossier } from '@/utils/features';
+import {
+  FEATURE_STATUS_META,
+  QUESTION_STATUS_LABEL,
+  EVIDENCE_CATEGORY_LABEL,
+  EVIDENCE_STANCE_LABEL,
+} from '@/utils/feature-schema';
+
+export async function getStaticPaths() {
+  const features = await getAllVisibleFeatures();
+  return features.map((feature) => ({
+    params: { slug: feature.slug },
+    props: { feature },
+  }));
+}
+
+interface Props {
+  feature: FeatureDossier;
+}
+
+const { feature } = Astro.props;
+const statusMeta = FEATURE_STATUS_META[feature.publicStatus];
+const hasConclusion =
+  feature.publicStatus === 'archived' &&
+  Boolean(feature.conclusion || feature.conclusionLinkedArticle);
+const hasGuide = Boolean(feature.guideHtml);
+const hasCurrentPerspective = Boolean(feature.currentPerspective);
+const hasBaseline = Boolean(feature.baseline);
+const hasQuestions = feature.manifest.researchQuestions.length > 0;
+const hasRecords = feature.records.length > 0;
+const hasArticles =
+  feature.researchArticles.length > 0 || feature.backgroundArticles.length > 0;
+const hasEvolution = feature.perspectives.length > 1;
+const hasEvidence = feature.evidence.length > 0;
+
+interface ChapterItem {
+  id: string;
+  label: string;
+  en: string;
+}
+
+const rawChapters: ChapterItem[] = [];
+if (hasConclusion) {
+  rawChapters.push({ id: 'conclusion', label: '结题报告', en: 'Synthesis Report' });
+}
+if (hasGuide) {
+  rawChapters.push({ id: 'guide', label: '专题导读', en: 'Guide & Scope' });
+}
+if (hasCurrentPerspective) {
+  rawChapters.push({ id: 'current-perspective', label: '当前观点', en: 'Current Perspective' });
+}
+if (hasBaseline) {
+  rawChapters.push({ id: 'baseline', label: '研究基线', en: 'Research Baseline' });
+}
+if (hasQuestions) {
+  rawChapters.push({ id: 'questions', label: '核心问题', en: 'Research Questions' });
+}
+if (hasRecords) {
+  rawChapters.push({ id: 'records', label: '研究进展', en: 'Research Log' });
+}
+if (hasArticles) {
+  rawChapters.push({
+    id: 'articles',
+    label: feature.researchArticles.length > 0 ? '专题文章' : '前期材料',
+    en: feature.researchArticles.length > 0 ? 'Articles & Materials' : 'Background Articles',
+  });
+}
+if (hasEvolution) {
+  rawChapters.push({ id: 'evolution', label: '观点演变', en: 'Perspective History' });
+}
+if (hasEvidence) {
+  rawChapters.push({ id: 'evidence', label: '研究资料', en: 'Evidence & Sources' });
+}
+
+const chapters = rawChapters.map((c, idx) => ({
+  ...c,
+  num: String(idx + 1).padStart(2, '0'),
+}));
+
+const chapterNum = (id: string) => chapters.find((c) => c.id === id)?.num ?? '';
+
+// 证据立场统计（仅出现 2 种以上立场时展示筛选按钮）
+const stanceSet = new Set(feature.evidence.map((e) => e.stance));
+const showEvidenceFilters = stanceSet.size >= 2;
+const INITIAL_RECORDS_LIMIT = 6;
+const INITIAL_EVIDENCE_LIMIT = 8;
+
+const questionMap = new Map(feature.manifest.researchQuestions.map((q) => [q.id, q.question]));
+const featuresIndexHref = withBase('/features/');
+---
+
+<BaseLayout
+  title={`${feature.title} · 深度专题`}
+  description={feature.summary}
+  ogImage={feature.coverImage}
+>
+  <ReadingProgressBar
+    title={feature.title}
+    backHref={featuresIndexHref}
+    backLabel="返回深度专题"
+  />
+
+  <div class="dossier-detail-shell">
+    {/* ════════════════════════════════════════════════════════════════
+        1. 深墨绿专题封面刊头
+        ════════════════════════════════════════════════════════════════ */}
+    <header class="dossier-hero">
+      <div class="container">
+        <div class="dossier-hero__bar">
+          <a
+            href={featuresIndexHref}
+            class="dossier-hero__back dos-mono"
+            data-back-nav
+            data-back-href={featuresIndexHref}
+          >
+            ← 返回深度专题
+          </a>
+
+          <div class="dossier-hero__bar-right">
+            <span class="dossier-hero__kicker dos-mono">RESEARCH DOSSIER / 深度专题</span>
+            <FeatureStatusBadge status={feature.publicStatus} surface="dark" />
+          </div>
+        </div>
+
+        <div class="dossier-hero__grid">
+          <div class="dossier-hero__copy">
+            {feature.titleEn && <p class="dossier-hero__title-en">{feature.titleEn}</p>}
+            <h1 class="dossier-hero__title article-head__title">{feature.title}</h1>
+            <p class="dossier-hero__summary">{feature.summary}</p>
+
+            <dl class="dossier-hero__meta">
+              <div>
+                <dt class="dos-mono">
+                  {feature.isCandidatePreview ? 'PREPARED / 候选筹备' : 'STARTED / 开始研究'}
+                </dt>
+                <dd class="dos-mono">{formatMonoDate(feature.startedAt)}</dd>
+              </div>
+              <div>
+                <dt class="dos-mono">
+                  {feature.isCandidatePreview ? 'UPDATED / 最近整理' : 'UPDATED / 最近公开更新'}
+                </dt>
+                <dd class="dos-mono">{formatMonoDate(feature.lastPublicUpdateAt)}</dd>
+              </div>
+              {feature.concludedAt && (
+                <div>
+                  <dt class="dos-mono">ARCHIVED / 归档日期</dt>
+                  <dd class="dos-mono">{formatMonoDate(feature.concludedAt)}</dd>
+                </div>
+              )}
+            </dl>
+          </div>
+
+          <figure class="dossier-hero__frame">
+            <div class="dossier-hero__media">
+              {feature.coverImage ? (
+                <img
+                  src={feature.coverImage}
+                  alt={feature.coverCaption || feature.title}
+                  loading="eager"
+                  decoding="sync"
+                />
+              ) : (
+                <FeatureCoverFallback
+                  code="RESEARCH DOSSIER"
+                  label={feature.title}
+                  titleEn={feature.titleEn}
+                  aspect="wide"
+                />
+              )}
+            </div>
+            {(feature.coverCaption || feature.coverCredit) && (
+              <figcaption class="dossier-hero__caption">
+                {feature.coverCaption && feature.coverCredit
+                  ? `${feature.coverCaption.replace(/[。.]\s*$/, '')} · ${feature.coverCredit}`
+                  : feature.coverCaption || feature.coverCredit}
+              </figcaption>
+            )}
+          </figure>
+        </div>
+
+        {/* ── 诚实阶段提示条（候选预览 / 暂停研究 / 研究总结中） ── */}
+        {feature.isCandidatePreview && (
+          <div class="dossier-hero__notice" role="note">
+            <span class="dossier-hero__notice-tag dos-mono">CANDIDATE PREVIEW</span>
+            <p>
+              本专题为开发验证阶段的真实候选研究方向，依据站内既有已发布文章整理初始研究问题与候选基线，尚未通过正式专题管理流程启动研究，不包含虚构研究记录或结题结论。
+            </p>
+          </div>
+        )}
+
+        {feature.publicStatus === 'paused' && (
+          <div class="dossier-hero__notice" role="note">
+            <span class="dossier-hero__notice-tag dos-mono">RESEARCH PAUSED</span>
+            <p>{statusMeta.description}</p>
+          </div>
+        )}
+
+        {feature.publicStatus === 'concluding' && (
+          <div class="dossier-hero__notice dossier-hero__notice--info" role="note">
+            <span class="dossier-hero__notice-tag dos-mono">CONCLUDING</span>
+            <p>{statusMeta.description}</p>
+          </div>
+        )}
+      </div>
+    </header>
+
+    {/* ════════════════════════════════════════════════════════════════
+        2. 学术出版物三栏主体（动态目录 | 720px 长文研究档案 | 辅助栏）
+        ════════════════════════════════════════════════════════════════ */}
+    <div class="container">
+      {/* 移动端紧凑水平章节导航 */}
+      {chapters.length >= 2 && (
+        <nav class="dossier-mobile-nav" aria-label="专题章节快速跳转">
+          <ul class="dossier-mobile-nav__list">
+            {chapters.map((c) => (
+              <li>
+                <a href={`#${c.id}`} class="dossier-mobile-nav__link">
+                  <span class="dos-mono">{c.num}</span>
+                  <span>{c.label}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
+      <div class="dossier-layout">
+        {/* 左栏：动态编号章节导航 */}
+        <aside class="dossier-layout__left" aria-label="专题章节目录">
+          {chapters.length >= 2 && (
+            <nav class="dossier-toc">
+              <h2 class="dossier-toc__title dos-mono">SECTIONS / 专题目录</h2>
+              <ul class="dossier-toc__list" id="dossier-toc-list">
+                {chapters.map((c) => (
+                  <li>
+                    <a href={`#${c.id}`} class="dossier-toc__link" data-dossier-toc={c.id}>
+                      <span class="dossier-toc__num dos-mono">{c.num}</span>
+                      <span>{c.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+        </aside>
+
+        {/* 中栏：研究档案正文（article-body 供 ReadingProgressBar 计算阅读进度） */}
+        <div class="dossier-layout__main article-body" id="dossier-body">
+          {/* ── [归档优先] 结题报告 ── */}
+          {hasConclusion && (
+            <section class="dossier-section" id="conclusion" aria-labelledby="heading-conclusion">
+              <div class="dossier-section__head">
+                <div class="dossier-section__title-wrap">
+                  <span class="dossier-section__num dos-mono">{chapterNum('conclusion')}</span>
+                  <h2 id="heading-conclusion" class="dossier-section__title">综合研究结题报告</h2>
+                  <span class="dossier-section__en">Synthesis Report</span>
+                </div>
+                {feature.conclusion?.publishedAt && (
+                  <span class="dossier-section__tag dos-mono">
+                    PUBLISHED · {formatMonoDate(feature.conclusion.publishedAt)}
+                  </span>
+                )}
+              </div>
+
+              <div class="conclusion-box">
+                <p class="conclusion-box__kicker dos-mono">ARCHIVED SYNTHESIS / 最终研究结论</p>
+                {(feature.conclusion?.summary || feature.manifest.conclusionSummary) && (
+                  <p class="conclusion-box__summary">
+                    {feature.conclusion?.summary || feature.manifest.conclusionSummary}
+                  </p>
+                )}
+
+                {feature.conclusion?.html && (
+                  <div class="article-prose" set:html={feature.conclusion.html} />
+                )}
+
+                {feature.conclusionLinkedArticle && (
+                  <div class="conclusion-linked-card">
+                    <span class="conclusion-linked-card__label dos-mono">
+                      LINKED SYNTHESIS ARTICLE / 关联正式综合研究文章
+                    </span>
+                    <a
+                      href={withBase(
+                        `/articles/${encodeURIComponent(feature.conclusionLinkedArticle.id)}/`,
+                      )}
+                      class="conclusion-linked-card__link"
+                    >
+                      {feature.conclusionLinkedArticle.title} →
+                    </a>
+                  </div>
+                )}
+
+                {feature.conclusion &&
+                  (feature.conclusion.limitations.length > 0 ||
+                    feature.conclusion.openQuestions.length > 0 ||
+                    feature.conclusion.futureDirections.length > 0) && (
+                    <div class="conclusion-facets">
+                      {feature.conclusion.limitations.length > 0 && (
+                        <div class="conclusion-facet">
+                          <h3>LIMITATIONS / 研究局限</h3>
+                          <ul>
+                            {feature.conclusion.limitations.map((item) => (
+                              <li>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {feature.conclusion.openQuestions.length > 0 && (
+                        <div class="conclusion-facet">
+                          <h3>OPEN QUESTIONS / 尚未解决的问题</h3>
+                          <ul>
+                            {feature.conclusion.openQuestions.map((item) => (
+                              <li>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {feature.conclusion.futureDirections.length > 0 && (
+                        <div class="conclusion-facet">
+                          <h3>FUTURE DIRECTIONS / 后续值得关注</h3>
+                          <ul>
+                            {feature.conclusion.futureDirections.map((item) => (
+                              <li>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+              </div>
+            </section>
+          )}
+
+          {/* ── 专题导读 ── */}
+          {hasGuide && (
+            <section class="dossier-section" id="guide" aria-labelledby="heading-guide">
+              <div class="dossier-section__head">
+                <div class="dossier-section__title-wrap">
+                  <span class="dossier-section__num dos-mono">{chapterNum('guide')}</span>
+                  <h2 id="heading-guide" class="dossier-section__title">专题导读</h2>
+                  <span class="dossier-section__en">Guide &amp; Scope</span>
+                </div>
+              </div>
+              <div class="article-prose" set:html={feature.guideHtml} />
+            </section>
+          )}
+
+          {/* ── 当前研究观点（严格引用 currentPerspectiveId 指向的已公开版本） ── */}
+          {hasCurrentPerspective && feature.currentPerspective && (
+            <section
+              class="dossier-section"
+              id="current-perspective"
+              aria-labelledby="heading-current-perspective"
+            >
+              <div class="dossier-section__head">
+                <div class="dossier-section__title-wrap">
+                  <span class="dossier-section__num dos-mono">
+                    {chapterNum('current-perspective')}
+                  </span>
+                  <h2 id="heading-current-perspective" class="dossier-section__title">当前研究观点</h2>
+                  <span class="dossier-section__en">Current Perspective</span>
+                </div>
+                <span class="dossier-section__tag dos-mono">
+                  {feature.currentPerspective.versionLabel}
+                </span>
+              </div>
+
+              <div class="perspective-card">
+                <div class="perspective-card__meta">
+                  <span class="perspective-card__ver dos-mono">
+                    VIEWPOINT · {feature.currentPerspective.versionLabel}
+                  </span>
+                  <span class="perspective-card__date dos-mono">
+                    更新于 {formatMonoDate(feature.currentPerspective.publishedAt)}
+                  </span>
+                </div>
+
+                <p class="perspective-card__summary">{feature.currentPerspective.summary}</p>
+
+                {feature.currentPerspective.html && (
+                  <div class="article-prose" set:html={feature.currentPerspective.html} />
+                )}
+
+                {(feature.currentPerspective.triggerEvidence.length > 0 ||
+                  feature.currentPerspective.uncertainties.length > 0) && (
+                  <div class="perspective-card__blocks">
+                    {feature.currentPerspective.triggerEvidence.length > 0 && (
+                      <div class="perspective-subblock">
+                        <h3>EVIDENCE BASIS / 主要证据依据</h3>
+                        <ul>
+                          {feature.currentPerspective.triggerEvidence.map((item) => (
+                            <li>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {feature.currentPerspective.uncertainties.length > 0 && (
+                      <div class="perspective-subblock perspective-subblock--uncertain">
+                        <h3>UNCERTAINTIES / 尚存不确定性</h3>
+                        <ul>
+                          {feature.currentPerspective.uncertainties.map((item) => (
+                            <li>{item}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {hasEvolution && (
+                  <div class="perspective-card__foot">
+                    <a href="#evolution" class="perspective-card__history-link">
+                      查看完整观点演变记录（共 {feature.perspectives.length} 个版本） →
+                    </a>
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {/* ── 研究基线（与当前观点严格区分，作为稳定初始快照长期保留） ── */}
+          {hasBaseline && feature.baseline && (
+            <section class="dossier-section" id="baseline" aria-labelledby="heading-baseline">
+              <div class="dossier-section__head">
+                <div class="dossier-section__title-wrap">
+                  <span class="dossier-section__num dos-mono">{chapterNum('baseline')}</span>
+                  <h2 id="heading-baseline" class="dossier-section__title">
+                    {feature.baseline.title || '研究基线'}
+                  </h2>
+                  <span class="dossier-section__en">Research Baseline</span>
+                </div>
+                {feature.baseline.establishedAt && (
+                  <span class="dossier-section__tag dos-mono">
+                    SNAPSHOT · {formatMonoDate(feature.baseline.establishedAt)}
+                  </span>
+                )}
+              </div>
+
+              <div class="baseline-box__banner">
+                <span>
+                  研究基线记录专题启动或候选立项时的已知事实、已有案例与初始判断边界；随新证据演进的观点将在「当前研究观点」中独立更新。
+                </span>
+                {!hasCurrentPerspective && (
+                  <span class="dos-mono">当前尚处于研究基线阶段</span>
+                )}
+              </div>
+
+              {feature.baseline.html && (
+                <div class="article-prose" set:html={feature.baseline.html} />
+              )}
+
+              {(feature.baseline.limitations.length > 0 ||
+                feature.baseline.openHypotheses.length > 0) && (
+                <div class="baseline-box__facets">
+                  {feature.baseline.limitations.length > 0 && (
+                    <div class="baseline-facet">
+                      <h3>KNOWN LIMITATIONS / 已知局限</h3>
+                      <ul>
+                        {feature.baseline.limitations.map((item) => (
+                          <li>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                  {feature.baseline.openHypotheses.length > 0 && (
+                    <div class="baseline-facet">
+                      <h3>OPEN HYPOTHESES / 待验证研究假设</h3>
+                      <ul>
+                        {feature.baseline.openHypotheses.map((item) => (
+                          <li>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── 核心研究问题（学术编号式，绝不虚构完成百分比） ── */}
+          {hasQuestions && (
+            <section class="dossier-section" id="questions" aria-labelledby="heading-questions">
+              <div class="dossier-section__head">
+                <div class="dossier-section__title-wrap">
+                  <span class="dossier-section__num dos-mono">{chapterNum('questions')}</span>
+                  <h2 id="heading-questions" class="dossier-section__title">核心研究问题</h2>
+                  <span class="dossier-section__en">Core Research Questions</span>
+                </div>
+                <span class="dossier-section__tag dos-mono">
+                  {feature.manifest.researchQuestions.length} QUESTIONS
+                </span>
+              </div>
+
+              <ol class="questions-list" role="list">
+                {feature.manifest.researchQuestions.map((q, idx) => (
+                  <li class="question-item" id={`question-${q.id}`}>
+                    <span class="question-item__num dos-mono">
+                      Q{String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <div class="question-item__body">
+                      <div class="question-item__head">
+                        <h3 class="question-item__q">{q.question}</h3>
+                        {q.status && (
+                          <span class="question-item__status dos-mono">
+                            {QUESTION_STATUS_LABEL[q.status].zh}
+                          </span>
+                        )}
+                      </div>
+                      {q.detail && <p class="question-item__detail">{q.detail}</p>}
+                      {q.statusNote && <p class="question-item__note">阶段观察：{q.statusNote}</p>}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {/* ── 研究进展（时间线研究日志，支持稳定锚点与海量记录渐进折叠） ── */}
+          {hasRecords && (
+            <section class="dossier-section" id="records" aria-labelledby="heading-records">
+              <div class="dossier-section__head">
+                <div class="dossier-section__title-wrap">
+                  <span class="dossier-section__num dos-mono">{chapterNum('records')}</span>
+                  <h2 id="heading-records" class="dossier-section__title">公开研究进展</h2>
+                  <span class="dossier-section__en">Research Log</span>
+                </div>
+                <span class="dossier-section__tag dos-mono">
+                  {feature.records.length} LOG{feature.records.length > 1 ? 'S' : ''}
+                </span>
+              </div>
+
+              <ol class="records-timeline" role="list" id="dossier-records-list">
+                {feature.records.map((rec, idx) => {
+                  const hasExpandable =
+                    rec.newFindings.length > 0 ||
+                    Boolean(rec.impactOnPerspective) ||
+                    Boolean(rec.nextSteps) ||
+                    rec.sources.length > 0 ||
+                    rec.focusQuestionIds.length > 0 ||
+                    Boolean(rec.html);
+                  return (
+                    <li
+                      id={`record-${rec.id}`}
+                      class:list={[
+                        'record-entry',
+                        { 'is-hidden-overflow': idx >= INITIAL_RECORDS_LIMIT },
+                      ]}
+                      data-record-overflow={idx >= INITIAL_RECORDS_LIMIT ? '1' : undefined}
+                    >
+                      <div class="record-entry__top">
+                        <time class="record-entry__date dos-mono" datetime={rec.date}>
+                          {formatMonoDate(rec.date)}
+                        </time>
+                        <a
+                          href={`#record-${rec.id}`}
+                          class="record-entry__anchor dos-mono"
+                          title="此条研究记录的稳定锚点"
+                        >
+                          #record-{rec.id}
+                        </a>
+                      </div>
+
+                      <h3 class="record-entry__title">{rec.title}</h3>
+                      <p class="record-entry__summary">{rec.summary}</p>
+
+                      {rec.relatedArticle && (
+                        <p class="record-entry__article-pill">
+                          关联正式文章：
+                          <a
+                            href={withBase(
+                              `/articles/${encodeURIComponent(rec.relatedArticle.id)}/`,
+                            )}
+                          >
+                            {rec.relatedArticle.title} →
+                          </a>
+                        </p>
+                      )}
+
+                      {hasExpandable && (
+                        <details class="record-entry__details">
+                          <summary>展开研究详情与来源</summary>
+                          <div class="record-entry__detail-body">
+                            {rec.focusQuestionIds.length > 0 && (
+                              <div class="record-detail-block">
+                                <h4>FOCUS QUESTIONS / 本次关注问题</h4>
+                                <ul>
+                                  {rec.focusQuestionIds.map((qid) => (
+                                    <li>{questionMap.get(qid) ?? qid}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
+                            {rec.newFindings.length > 0 && (
+                              <div class="record-detail-block">
+                                <h4>NEW FINDINGS / 新发现材料与证据</h4>
+                                <ul>
+                                  {rec.newFindings.map((f) => (
+                                    <li>{f}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
+                            {rec.impactOnPerspective && (
+                              <div class="record-detail-block">
+                                <h4>IMPACT / 对当前观点的影响</h4>
+                                <p>{rec.impactOnPerspective}</p>
+                              </div>
+                            )}
+
+                            {rec.html && (
+                              <div class="article-prose" set:html={rec.html} />
+                            )}
+
+                            {rec.nextSteps && (
+                              <div class="record-detail-block">
+                                <h4>NEXT STEPS / 下一步研究方向</h4>
+                                <p>{rec.nextSteps}</p>
+                              </div>
+                            )}
+
+                            {rec.sources.length > 0 && (
+                              <div class="record-detail-block">
+                                <h4>SOURCES / 相关来源</h4>
+                                <ul>
+                                  {rec.sources.map((s) => (
+                                    <li>
+                                      {s.url ? (
+                                        <a href={s.url} target="_blank" rel="noopener noreferrer">
+                                          {s.title} ↗
+                                        </a>
+                                      ) : (
+                                        <span>{s.title}</span>
+                                      )}
+                                      {s.note && ` — ${s.note}`}
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+
+              {feature.records.length > INITIAL_RECORDS_LIMIT && (
+                <button
+                  type="button"
+                  class="records-more-btn"
+                  id="expand-records-btn"
+                  data-remaining={feature.records.length - INITIAL_RECORDS_LIMIT}
+                >
+                  展开其余 {feature.records.length - INITIAL_RECORDS_LIMIT} 条历史研究记录 ↓
+                </button>
+              )}
+            </section>
+          )}
+
+          {/* ── 专题文章与前期研究材料（严格区分 research vs background） ── */}
+          {hasArticles && (
+            <section class="dossier-section" id="articles" aria-labelledby="heading-articles">
+              <div class="dossier-section__head">
+                <div class="dossier-section__title-wrap">
+                  <span class="dossier-section__num dos-mono">{chapterNum('articles')}</span>
+                  <h2 id="heading-articles" class="dossier-section__title">
+                    {feature.researchArticles.length > 0 ? '专题文章与研究材料' : '前期研究材料'}
+                  </h2>
+                  <span class="dossier-section__en">
+                    {feature.researchArticles.length > 0
+                      ? 'Dossier Articles & Background'
+                      : 'Background Reading'}
+                  </span>
+                </div>
+              </div>
+
+              {feature.researchArticles.length > 0 && (
+                <div class="articles-subgroup">
+                  <div class="articles-subgroup__head">
+                    <h3 class="articles-subgroup__title">
+                      RESEARCH DISPATCHES / 专题研究文章（{feature.researchArticles.length}）
+                    </h3>
+                    <span class="articles-subgroup__hint">本专题研究过程中形成的正式发布文章</span>
+                  </div>
+                  <ol class="dossier-articles-list" role="list">
+                    {feature.researchArticles.map(({ article, note }) => (
+                      <li class="dossier-article-row">
+                        <a
+                          href={withBase(`/articles/${encodeURIComponent(article.id)}/`)}
+                          class="dossier-article-row__link"
+                        >
+                          <div class="dossier-article-row__meta dos-mono">
+                            <span class="dossier-article-row__role dossier-article-row__role--research">
+                              专题研究产出
+                            </span>
+                            <span>{getArticleRubric(article.tags)}</span>
+                            <time datetime={article.publishedAt}>
+                              {formatMonoDate(article.publishedAt)}
+                            </time>
+                          </div>
+                          <h4 class="dossier-article-row__title">{article.title}</h4>
+                          <p class="dossier-article-row__summary">{article.summary}</p>
+                          {note && <p class="dossier-article-row__note">专题关联说明：{note}</p>}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
+              {feature.backgroundArticles.length > 0 && (
+                <div class="articles-subgroup">
+                  <div class="articles-subgroup__head">
+                    <h3 class="articles-subgroup__title articles-subgroup__title--bg">
+                      BACKGROUND MATERIALS / 前期研究材料（{feature.backgroundArticles.length}）
+                    </h3>
+                    <span class="articles-subgroup__hint">
+                      专题启动前站内已发布的相关历史报道，作为前期研究参考（非本专题新产出）
+                    </span>
+                  </div>
+                  <ol class="dossier-articles-list" role="list">
+                    {feature.backgroundArticles.map(({ article, note }) => (
+                      <li class="dossier-article-row">
+                        <a
+                          href={withBase(`/articles/${encodeURIComponent(article.id)}/`)}
+                          class="dossier-article-row__link"
+                        >
+                          <div class="dossier-article-row__meta dos-mono">
+                            <span class="dossier-article-row__role dossier-article-row__role--background">
+                              前期背景材料
+                            </span>
+                            <span>{getArticleRubric(article.tags)}</span>
+                            <time datetime={article.publishedAt}>
+                              {formatMonoDate(article.publishedAt)}
+                            </time>
+                          </div>
+                          <h4 class="dossier-article-row__title">{article.title}</h4>
+                          <p class="dossier-article-row__summary">{article.summary}</p>
+                          {note && <p class="dossier-article-row__note">引用缘由：{note}</p>}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── 观点演变历史（不可覆盖，保留所有公开历史版本） ── */}
+          {hasEvolution && (
+            <section class="dossier-section" id="evolution" aria-labelledby="heading-evolution">
+              <div class="dossier-section__head">
+                <div class="dossier-section__title-wrap">
+                  <span class="dossier-section__num dos-mono">{chapterNum('evolution')}</span>
+                  <h2 id="heading-evolution" class="dossier-section__title">观点演变</h2>
+                  <span class="dossier-section__en">Perspective History</span>
+                </div>
+                <span class="dossier-section__tag dos-mono">
+                  {feature.perspectives.length} VERSIONS
+                </span>
+              </div>
+
+              <ol class="evolution-list" role="list">
+                {feature.perspectives.map((p) => {
+                  const isCurrent = feature.currentPerspective?.id === p.id;
+                  return (
+                    <li
+                      id={`perspective-${p.id}`}
+                      class:list={['evolution-item', { 'evolution-item--current': isCurrent }]}
+                    >
+                      <div class="evolution-item__head">
+                        <span class="evolution-item__ver dos-mono">
+                          {p.versionLabel}
+                          {isCurrent && (
+                            <span class="evolution-item__current-tag">当前采用版本</span>
+                          )}
+                        </span>
+                        <time class="evolution-item__date dos-mono" datetime={p.publishedAt}>
+                          {formatMonoDate(p.publishedAt)}
+                        </time>
+                      </div>
+
+                      <p class="evolution-item__summary">{p.summary}</p>
+
+                      {p.changeSummary && (
+                        <p class="evolution-item__change">
+                          <strong>修订变化：</strong>
+                          {p.changeSummary}
+                        </p>
+                      )}
+
+                      {!isCurrent && (p.html || p.triggerEvidence.length > 0 || p.uncertainties.length > 0) && (
+                        <details class="evolution-item__details">
+                          <summary>展开该历史版本全文与依据</summary>
+                          <div class="evolution-item__prose">
+                            {p.html && <div class="article-prose" set:html={p.html} />}
+                            {p.triggerEvidence.length > 0 && (
+                              <div class="record-detail-block" style="margin-top: 0.9rem;">
+                                <h4>当时主要依据</h4>
+                                <ul>
+                                  {p.triggerEvidence.map((item) => (
+                                    <li>{item}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                            {p.uncertainties.length > 0 && (
+                              <div class="record-detail-block" style="margin-top: 0.75rem;">
+                                <h4>当时尚存不确定性</h4>
+                                <ul>
+                                  {p.uncertainties.map((item) => (
+                                    <li>{item}</li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+                          </div>
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
+          {/* ── 研究证据与参考资料（紧凑学术参考文献式，支持立场筛选与溢出折叠） ── */}
+          {hasEvidence && (
+            <section class="dossier-section" id="evidence" aria-labelledby="heading-evidence">
+              <div class="dossier-section__head">
+                <div class="dossier-section__title-wrap">
+                  <span class="dossier-section__num dos-mono">{chapterNum('evidence')}</span>
+                  <h2 id="heading-evidence" class="dossier-section__title">研究证据与参考资料</h2>
+                  <span class="dossier-section__en">Evidence &amp; Primary Sources</span>
+                </div>
+                <span class="dossier-section__tag dos-mono">
+                  {feature.evidence.length} SOURCES
+                </span>
+              </div>
+
+              {showEvidenceFilters && (
+                <div class="evidence-filters" id="evidence-filters">
+                  <button type="button" class="evidence-filter-btn is-active" data-stance="all">
+                    全部 ({feature.evidence.length})
+                  </button>
+                  {(['supporting', 'counter', 'contested', 'contextual'] as const).map((st) => {
+                    const count = feature.evidence.filter((e) => e.stance === st).length;
+                    if (count === 0) return null;
+                    return (
+                      <button type="button" class="evidence-filter-btn" data-stance={st}>
+                        {EVIDENCE_STANCE_LABEL[st].zh} ({count})
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <ol class="evidence-list" role="list" id="dossier-evidence-list">
+                {feature.evidence.map((ev, idx) => (
+                  <li
+                    class:list={[
+                      'evidence-item',
+                      { 'is-hidden-overflow': idx >= INITIAL_EVIDENCE_LIMIT },
+                    ]}
+                    data-evidence-stance={ev.stance}
+                    data-evidence-overflow={idx >= INITIAL_EVIDENCE_LIMIT ? '1' : undefined}
+                  >
+                    <span class="evidence-item__idx dos-mono">
+                      [{String(idx + 1).padStart(2, '0')}]
+                    </span>
+                    <div class="evidence-item__body">
+                      <div class="evidence-item__tags dos-mono">
+                        <span class="evidence-pill">
+                          {EVIDENCE_CATEGORY_LABEL[ev.category]}
+                        </span>
+                        <span class:list={['evidence-pill', `evidence-pill--${ev.stance}`]}>
+                          {EVIDENCE_STANCE_LABEL[ev.stance].zh}
+                        </span>
+                      </div>
+                      <p class="evidence-item__title">
+                        {ev.url ? (
+                          <a href={ev.url} target="_blank" rel="noopener noreferrer">
+                            {ev.title} ↗
+                          </a>
+                        ) : (
+                          <span>{ev.title}</span>
+                        )}
+                      </p>
+                      <p class="evidence-item__meta dos-mono">
+                        {ev.source}
+                        {ev.date && ` · ${ev.date}`}
+                      </p>
+                      {ev.relationNote && (
+                        <p class="evidence-item__note">{ev.relationNote}</p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+
+              {feature.evidence.length > INITIAL_EVIDENCE_LIMIT && (
+                <button
+                  type="button"
+                  class="records-more-btn"
+                  id="expand-evidence-btn"
+                >
+                  展开其余 {feature.evidence.length - INITIAL_EVIDENCE_LIMIT} 条参考资料 ↓
+                </button>
+              )}
+            </section>
+          )}
+        </div>
+
+        {/* 右栏：复制链接 + 档案元信息 + 研究领域 */}
+        <aside class="dossier-layout__right" aria-label="专题档案概览">
+          <div class="dossier-aside">
+            <CopyLinkButton />
+
+            <section class="dossier-aside-box">
+              <h2 class="dossier-aside-box__title dos-mono">DOSSIER STATUS / 档案状态</h2>
+              <dl class="dossier-aside-dl">
+                <div>
+                  <dt class="dos-mono">STAGE</dt>
+                  <dd>{statusMeta.labelZh}</dd>
+                </div>
+                <div>
+                  <dt class="dos-mono">
+                    {feature.isCandidatePreview ? 'PREPARED' : 'STARTED'}
+                  </dt>
+                  <dd class="dos-mono">{formatMonoDate(feature.startedAt)}</dd>
+                </div>
+                <div>
+                  <dt class="dos-mono">LAST PUBLIC UPDATE</dt>
+                  <dd class="dos-mono">{formatMonoDate(feature.lastPublicUpdateAt)}</dd>
+                </div>
+                {feature.concludedAt && (
+                  <div>
+                    <dt class="dos-mono">ARCHIVED</dt>
+                    <dd class="dos-mono">{formatMonoDate(feature.concludedAt)}</dd>
+                  </div>
+                )}
+              </dl>
+            </section>
+
+            {feature.manifest.domainTags.length > 0 && (
+              <section class="dossier-aside-box">
+                <h2 class="dossier-aside-box__title dos-mono">SCOPE / 涉及领域</h2>
+                <div class="dossier-domain-tags">
+                  {feature.manifest.domainTags.map((tag) => (
+                    <span class="dossier-domain-tag">{tag}</span>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
+        </aside>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  let dossierTocCleanup: (() => void) | null = null;
+
+  function initDossierDetail(): void {
+    dossierTocCleanup?.();
+    dossierTocCleanup = null;
+
+    // 1. 无漂移章节目录滚动高亮
+    const tocLinks = Array.from(
+      document.querySelectorAll<HTMLAnchorElement>('[data-dossier-toc]'),
+    );
+    if (tocLinks.length > 0) {
+      const linkMap = new Map<string, HTMLAnchorElement>();
+      const sections: HTMLElement[] = [];
+      tocLinks.forEach((link) => {
+        const id = link.dataset.dossierToc;
+        if (!id) return;
+        const sec = document.getElementById(id);
+        if (sec) {
+          linkMap.set(id, link);
+          sections.push(sec);
+        }
+      });
+
+      if (sections.length > 0) {
+        let active: HTMLAnchorElement | null = null;
+        let ticking = false;
+
+        const update = () => {
+          ticking = false;
+          let current = sections[0];
+          for (const sec of sections) {
+            if (sec.getBoundingClientRect().top <= 145) {
+              current = sec;
+            } else {
+              break;
+            }
+          }
+          const next = linkMap.get(current.id) ?? null;
+          if (next !== active) {
+            active?.classList.remove('is-active');
+            next?.classList.add('is-active');
+            active = next;
+          }
+        };
+
+        const onScroll = () => {
+          if (!ticking) {
+            ticking = true;
+            window.requestAnimationFrame(update);
+          }
+        };
+
+        update();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        window.addEventListener('resize', onScroll, { passive: true });
+        dossierTocCleanup = () => {
+          window.removeEventListener('scroll', onScroll);
+          window.removeEventListener('resize', onScroll);
+        };
+      }
+    }
+
+    // 2. 研究记录溢出展开（兼顾海量记录增长与锚点直达）
+    const expandRecBtn = document.getElementById('expand-records-btn');
+    if (expandRecBtn && expandRecBtn.dataset.bound !== '1') {
+      expandRecBtn.dataset.bound = '1';
+      expandRecBtn.addEventListener('click', () => {
+        document.querySelectorAll('[data-record-overflow]').forEach((el) => {
+          el.classList.remove('is-hidden-overflow');
+        });
+        expandRecBtn.remove();
+      });
+    }
+
+    // 若 URL Hash 指向被折叠的历史记录，自动展开并滚动到位
+    if (window.location.hash.startsWith('#record-')) {
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (target?.classList.contains('is-hidden-overflow')) {
+        document.querySelectorAll('[data-record-overflow]').forEach((el) => {
+          el.classList.remove('is-hidden-overflow');
+        });
+        document.getElementById('expand-records-btn')?.remove();
+        target.scrollIntoView({ behavior: 'smooth' });
+      }
+    }
+
+    // 3. 证据资料溢出展开 & 立场筛选
+    const expandEvBtn = document.getElementById('expand-evidence-btn');
+    if (expandEvBtn && expandEvBtn.dataset.bound !== '1') {
+      expandEvBtn.dataset.bound = '1';
+      expandEvBtn.addEventListener('click', () => {
+        document.querySelectorAll('[data-evidence-overflow]').forEach((el) => {
+          el.classList.remove('is-hidden-overflow');
+        });
+        expandEvBtn.remove();
+      });
+    }
+
+    const evFilters = document.getElementById('evidence-filters');
+    if (evFilters && evFilters.dataset.bound !== '1') {
+      evFilters.dataset.bound = '1';
+      const btns = Array.from(evFilters.querySelectorAll<HTMLButtonElement>('[data-stance]'));
+      const items = Array.from(document.querySelectorAll<HTMLElement>('[data-evidence-stance]'));
+      btns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const st = btn.dataset.stance || 'all';
+          btns.forEach((b) => b.classList.toggle('is-active', b === btn));
+          items.forEach((item) => {
+            const match = st === 'all' || item.dataset.evidenceStance === st;
+            item.classList.remove('is-hidden-overflow');
+            item.style.display = match ? '' : 'none';
+          });
+          document.getElementById('expand-evidence-btn')?.remove();
+        });
+      });
+    }
+  }
+
+  document.addEventListener('astro:before-swap', () => {
+    dossierTocCleanup?.();
+    dossierTocCleanup = null;
+  });
+
+  document.addEventListener('astro:page-load', initDossierDetail);
+</script>

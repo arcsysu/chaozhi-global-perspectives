@@ -1,0 +1,104 @@
+---
+/**
+ * 深度专题无封面统一兜底视觉 (FeatureCoverFallback.astro)
+ *
+ * 严格遵循出版物诚实原则：
+ * - 采用瑞士国际主义建筑坐标网格与纯排版水印，作为克制的编辑装饰；
+ * - 绝不伪装成真实科研模拟或实验数据图表。
+ */
+interface Props {
+  code?: string;
+  label?: string;
+  titleEn?: string;
+  aspect?: 'wide' | 'card';
+}
+
+const {
+  code = 'RESEARCH DOSSIER',
+  label = '深度专题档案',
+  titleEn = 'Chaozhi Global Perspectives',
+  aspect = 'wide',
+} = Astro.props;
+---
+
+<div class:list={['dossier-fallback', `dossier-fallback--${aspect}`]} aria-hidden="true">
+  <svg class="dossier-fallback__grid" viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <pattern id="dossier-minor-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+        <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(244,242,236,0.06)" stroke-width="0.75" />
+      </pattern>
+    </defs>
+    <rect width="640" height="400" fill="url(#dossier-minor-grid)" />
+    <line x1="0" y1="200" x2="640" y2="200" stroke="rgba(244,242,236,0.14)" stroke-width="0.75" />
+    <line x1="320" y1="0" x2="320" y2="400" stroke="rgba(244,242,236,0.14)" stroke-width="0.75" />
+    <circle cx="320" cy="200" r="96" fill="none" stroke="rgba(244,242,236,0.16)" stroke-width="1" />
+    <circle cx="320" cy="200" r="154" fill="none" stroke="rgba(224,109,91,0.22)" stroke-width="1" stroke-dasharray="4 6" />
+    <rect x="26" y="26" width="588" height="348" fill="none" stroke="rgba(244,242,236,0.16)" stroke-width="0.9" />
+  </svg>
+  <div class="dossier-fallback__content">
+    <span class="dossier-fallback__code">{code}</span>
+    <span class="dossier-fallback__label">{label}</span>
+    <span class="dossier-fallback__en">{titleEn}</span>
+  </div>
+</div>
+
+<style>
+  .dossier-fallback {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 210px;
+    background: radial-gradient(circle at 30% 25%, #233835 0%, #152221 72%, #101a19 100%);
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    padding: clamp(1.1rem, 2.2vw, 1.75rem);
+  }
+
+  .dossier-fallback--wide {
+    aspect-ratio: 16 / 10;
+  }
+
+  .dossier-fallback--card {
+    aspect-ratio: 16 / 10;
+  }
+
+  .dossier-fallback__grid {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .dossier-fallback__content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .dossier-fallback__code {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.16em;
+    color: var(--color-deep-accent, #e06d5b);
+    text-transform: uppercase;
+  }
+
+  .dossier-fallback__label {
+    font-family: var(--font-serif);
+    font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+    font-weight: 700;
+    color: var(--color-deep-text, #f4f2ec);
+    letter-spacing: 0.04em;
+  }
+
+  .dossier-fallback__en {
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: 0.9rem;
+    color: rgba(244, 242, 236, 0.68);
+  }
+</style>

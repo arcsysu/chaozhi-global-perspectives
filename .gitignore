@@ -1,5 +1,7 @@
 # build output
 dist/
+dist-preview/
+dist-test/
 # generated types
 .astro/
 
@@ -30,6 +32,9 @@ Thumbs.db
 # 仅用于本地开发测试，不提交、不发布到公开仓库
 # 生产构建时 content.config.ts 通过环境门控使该 Collection 不加载任何内容
 src/content/_demo/
+
+# 内容隔离：本地深度专题候选预览数据（未正式立项，不提交、不进入默认生产构建）
+src/content/_features-preview/
 
 # build cache
 cache/

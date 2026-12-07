@@ -13,6 +13,8 @@
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Pagination from '@/components/Pagination.astro';
 import EditorialCoverFallback from '@/components/EditorialCoverFallback.astro';
+import FeatureStatusBadge from '@/components/FeatureStatusBadge.astro';
+import FeatureCoverFallback from '@/components/FeatureCoverFallback.astro';
 import '@/styles/page.css';
 import { withBase } from '@/utils/site';
 import { getMergedThumbnailedArticles, type MergedArticleMeta } from '@/utils/articles';
@@ -22,8 +24,9 @@ import {
   getArticleRubric,
   getArticleSecondaryMeta,
   selectHeroEditorial,
-  selectInFocus,
 } from '@/utils/editorial';
+import { getAllVisibleFeatures, selectHomepageFeatures } from '@/utils/features';
+import { FEATURE_STATUS_META } from '@/utils/feature-schema';
 
 interface Props {
   page?: number;
@@ -39,12 +42,13 @@ const streamArticles = coverStory
   : allArticles;
 const result = paginate(streamArticles, page);
 
-const {
-  config: focusConfig,
-  dossierArticles,
-  plateImage,
-  plateArticle,
-} = selectInFocus(allArticles);
+const visibleFeatures = await getAllVisibleFeatures();
+const { primary: primaryFeature, secondary: secondaryFeatures } =
+  selectHomepageFeatures(visibleFeatures);
+
+function featureHref(slug: string): string {
+  return withBase(`/features/${encodeURIComponent(slug)}/`);
+}
 
 // 前沿档案：优先选取第 2 页起的历史深度观察，展示档案广度、避免与上方第一页列表重叠
 const heroIds = new Set<string>([
@@ -332,113 +336,223 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
   </section>
 
   {/* ════════════════════════════════════════════════════════════════
-      3. IN FOCUS — 深度专题（深墨绿 #182524 视觉反差高潮）
+      3. IN FOCUS — 深度专题（深墨绿 #182524 视觉反差高潮，动态驱动）
       ════════════════════════════════════════════════════════════════ */}
   <section class="in-focus" aria-label="深度专题">
     <div class="container">
-      <div class="in-focus__grid">
-        {/* 左侧：大标题 + 专题叙述 + 真实专题文章索引 */}
-        <div class="in-focus__content">
-          <p class="in-focus__rubric">
-            <span>{focusConfig.rubricZh}</span>
-            <span aria-hidden="true">/</span>
-            <span>{focusConfig.rubricEn}</span>
-          </p>
-
-          <p class="in-focus__title-en">{focusConfig.titleEn}</p>
-          <h2 class="in-focus__title-zh">{focusConfig.titleZh}</h2>
-          <p class="in-focus__lead">{focusConfig.lead}</p>
-
-          {dossierArticles.length > 0 && (
-            <ol class="in-focus__dossier" role="list">
-              {dossierArticles.map((item, idx) => (
-                <li class="in-focus__dossier-item">
-                  <a href={articleHref(item)} class="in-focus__dossier-link">
-                    <span class="in-focus__roman" aria-hidden="true">
-                      {romanNumerals[idx] ?? String(idx + 1)}.
-                    </span>
-                    <span class="in-focus__dossier-text">
-                      <span class="in-focus__dossier-title">{item.title}</span>
-                      <span class="in-focus__dossier-meta">
-                        {getArticleRubric(item.tags)} · {formatMonoDate(item.publishedAt)}
-                      </span>
-                    </span>
-                    <span class="in-focus__dossier-arrow" aria-hidden="true">↗</span>
-                  </a>
-                </li>
-              ))}
-            </ol>
-          )}
-
-          <div class="in-focus__actions">
-            <a href={withBase(focusConfig.ctaPath)} class="in-focus__cta">
-              <span>{focusConfig.ctaLabel}</span>
-              <span aria-hidden="true">→</span>
-            </a>
-          </div>
-        </div>
-
-        {/* 右侧：科学可视化图版 + 精密数学等值线装饰画框 */}
-        <div class="in-focus__visual">
-          <div class="specimen-frame">
-            <div class="specimen-frame__header" aria-hidden="true">
-              <span>SCIENTIFIC SPECIMEN</span>
-              <span>HPC × AI × DISCOVERY</span>
+      {primaryFeature ? (
+        <div class="in-focus__grid">
+          {/* 左侧：重点专题叙述 + 状态与更新日期 + 其余专题克制索引 + 探索全部专题 */}
+          <div class="in-focus__content">
+            <div class="in-focus__rubric-row">
+              <p class="in-focus__rubric">
+                <span>深度专题</span>
+                <span aria-hidden="true">/</span>
+                <span>RESEARCH DOSSIER</span>
+              </p>
+              <FeatureStatusBadge status={primaryFeature.publicStatus} surface="dark" />
             </div>
 
-            <div class="specimen-frame__plate">
-              {plateImage && plateArticle ? (
-                <a href={articleHref(plateArticle)} class="specimen-frame__link" aria-label={plateArticle.title}>
-                  <img
-                    src={plateImage}
-                    alt={plateArticle.title}
-                    class="specimen-frame__img"
-                    loading="eager"
-                    decoding="sync"
-                  />
-                </a>
+            {primaryFeature.titleEn && (
+              <p class="in-focus__title-en">{primaryFeature.titleEn}</p>
+            )}
+            <h2 class="in-focus__title-zh">
+              <a href={featureHref(primaryFeature.slug)} class="in-focus__title-link">
+                {primaryFeature.title}
+              </a>
+            </h2>
+            <p class="in-focus__lead">{primaryFeature.summary}</p>
+
+            <div class="in-focus__meta-bar">
+              {primaryFeature.isCandidatePreview ? (
+                <>
+                  <span>候选筹备 · {formatMonoDate(primaryFeature.lastPublicUpdateAt)}</span>
+                  {primaryFeature.backgroundArticles.length > 0 && (
+                    <span>前期研究材料 · {primaryFeature.backgroundArticles.length} 篇</span>
+                  )}
+                </>
               ) : (
-                <EditorialCoverFallback seed="in-focus" rubric="深度专题" aspect="wide" />
+                <>
+                  <span>最近公开更新 · {formatMonoDate(primaryFeature.lastPublicUpdateAt)}</span>
+                  {primaryFeature.concludedAt ? (
+                    <span>归档日期 · {formatMonoDate(primaryFeature.concludedAt)}</span>
+                  ) : (
+                    <span>开始研究 · {formatMonoDate(primaryFeature.startedAt)}</span>
+                  )}
+                </>
               )}
             </div>
 
-            {/* 极克制的科学几何相空间装饰条（纯编辑装饰图形，非实验数据） */}
-            <div class="specimen-frame__diagram" aria-hidden="true">
-              <svg viewBox="0 0 560 96" class="specimen-frame__svg" preserveAspectRatio="none">
-                <g stroke="rgba(244,242,236,0.14)" stroke-width="0.75" fill="none">
-                  <line x1="0" y1="24" x2="560" y2="24" />
-                  <line x1="0" y1="48" x2="560" y2="48" />
-                  <line x1="0" y1="72" x2="560" y2="72" />
-                  <line x1="112" y1="0" x2="112" y2="96" />
-                  <line x1="224" y1="0" x2="224" y2="96" />
-                  <line x1="336" y1="0" x2="336" y2="96" />
-                  <line x1="448" y1="0" x2="448" y2="96" />
-                </g>
-                <path
-                  class="specimen-wave specimen-wave--1"
-                  d="M0 58 C 70 16, 140 84, 210 46 S 350 18, 420 52 S 500 78, 560 36"
-                  fill="none"
-                  stroke="rgba(244,242,236,0.52)"
-                  stroke-width="1.2"
-                />
-                <path
-                  class="specimen-wave specimen-wave--2"
-                  d="M0 44 C 85 78, 165 20, 250 52 S 395 76, 480 34 S 530 28, 560 48"
-                  fill="none"
-                  stroke="#E06D5B"
-                  stroke-width="1.35"
-                />
-                <circle cx="210" cy="46" r="3" fill="#F4F2EC" />
-                <circle cx="420" cy="52" r="3.5" fill="#E06D5B" />
-              </svg>
-            </div>
+            {secondaryFeatures.length > 0 && (
+              <div class="in-focus__secondary">
+                <p class="in-focus__secondary-label">ALSO IN FOCUS / 同步关注专题</p>
+                <ol class="in-focus__dossier" role="list">
+                  {secondaryFeatures.map((item, idx) => (
+                    <li class="in-focus__dossier-item">
+                      <a href={featureHref(item.slug)} class="in-focus__dossier-link">
+                        <span class="in-focus__roman" aria-hidden="true">
+                          {romanNumerals[idx + 1] ?? String(idx + 2)}.
+                        </span>
+                        <span class="in-focus__dossier-text">
+                          <span class="in-focus__dossier-title">{item.title}</span>
+                          <span class="in-focus__dossier-meta">
+                            {FEATURE_STATUS_META[item.publicStatus].labelZh} ·{' '}
+                            {formatMonoDate(item.lastPublicUpdateAt)}
+                          </span>
+                        </span>
+                        <span class="in-focus__dossier-arrow" aria-hidden="true">↗</span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
 
-            <div class="specimen-frame__caption">
-              <span>{focusConfig.plateCaption}</span>
+            <div class="in-focus__actions">
+              <a href={featureHref(primaryFeature.slug)} class="in-focus__cta">
+                <span>进入专题档案</span>
+                <span aria-hidden="true">→</span>
+              </a>
+              <a href={withBase('/features/')} class="in-focus__explore">
+                <span>探索全部专题</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+
+          {/* 右侧：专题真实科研影像图版（或统一兜底视觉） */}
+          <div class="in-focus__visual">
+            <div class="specimen-frame">
+              <div class="specimen-frame__header" aria-hidden="true">
+                <span>RESEARCH DOSSIER</span>
+                <span>{FEATURE_STATUS_META[primaryFeature.publicStatus].labelEn}</span>
+              </div>
+
+              <div class="specimen-frame__plate">
+                {primaryFeature.coverImage ? (
+                  <a
+                    href={featureHref(primaryFeature.slug)}
+                    class="specimen-frame__link"
+                    aria-label={primaryFeature.title}
+                  >
+                    <img
+                      src={primaryFeature.coverImage}
+                      alt={primaryFeature.coverCaption || primaryFeature.title}
+                      class="specimen-frame__img"
+                      loading="eager"
+                      decoding="sync"
+                    />
+                  </a>
+                ) : (
+                  <a
+                    href={featureHref(primaryFeature.slug)}
+                    class="specimen-frame__link"
+                    aria-label={primaryFeature.title}
+                  >
+                    <FeatureCoverFallback
+                      code="RESEARCH DOSSIER"
+                      label={primaryFeature.title}
+                      titleEn={primaryFeature.titleEn}
+                      aspect="wide"
+                    />
+                  </a>
+                )}
+              </div>
+
+              <div class="specimen-frame__diagram" aria-hidden="true">
+                <svg viewBox="0 0 560 96" class="specimen-frame__svg" preserveAspectRatio="none">
+                  <g stroke="rgba(244,242,236,0.14)" stroke-width="0.75" fill="none">
+                    <line x1="0" y1="24" x2="560" y2="24" />
+                    <line x1="0" y1="48" x2="560" y2="48" />
+                    <line x1="0" y1="72" x2="560" y2="72" />
+                    <line x1="112" y1="0" x2="112" y2="96" />
+                    <line x1="224" y1="0" x2="224" y2="96" />
+                    <line x1="336" y1="0" x2="336" y2="96" />
+                    <line x1="448" y1="0" x2="448" y2="96" />
+                  </g>
+                  <path
+                    class="specimen-wave specimen-wave--1"
+                    d="M0 58 C 70 16, 140 84, 210 46 S 350 18, 420 52 S 500 78, 560 36"
+                    fill="none"
+                    stroke="rgba(244,242,236,0.52)"
+                    stroke-width="1.2"
+                  />
+                  <path
+                    class="specimen-wave specimen-wave--2"
+                    d="M0 44 C 85 78, 165 20, 250 52 S 395 76, 480 34 S 530 28, 560 48"
+                    fill="none"
+                    stroke="#E06D5B"
+                    stroke-width="1.35"
+                  />
+                  <circle cx="210" cy="46" r="3" fill="#F4F2EC" />
+                  <circle cx="420" cy="52" r="3.5" fill="#E06D5B" />
+                </svg>
+              </div>
+
+              <div class="specimen-frame__caption">
+                <span>
+                  {primaryFeature.coverCaption ||
+                    `RESEARCH DOSSIER — ${primaryFeature.title}`}
+                </span>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      ) : (
+        /* 零专题真实筹备态（不虚构已启动项目，保持深墨绿出版物气度） */
+        <div class="in-focus__grid">
+          <div class="in-focus__content">
+            <div class="in-focus__rubric-row">
+              <p class="in-focus__rubric">
+                <span>深度专题</span>
+                <span aria-hidden="true">/</span>
+                <span>RESEARCH DOSSIERS</span>
+              </p>
+              <span class="in-focus__prep-pill">首期专题筹备中</span>
+            </div>
+
+            <p class="in-focus__title-en">From Frontline Observation to Sustained Inquiry</p>
+            <h2 class="in-focus__title-zh">从前沿观察，走向深度研究。</h2>
+            <p class="in-focus__lead">
+              围绕值得深入研究的科学问题，主动寻找证据，探索技术机制，持续修正与深化我们的认识。
+            </p>
+            <p class="in-focus__prep-note">
+              首期专题筹备中。正式专题经立项初始化与审核后，将在此持续公开研究基线、阶段证据、观点演变与综合研究报告。
+            </p>
+
+            <div class="in-focus__actions">
+              <a href={withBase('/features/')} class="in-focus__cta">
+                <span>探索全部专题</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="in-focus__visual">
+            <div class="specimen-frame">
+              <div class="specimen-frame__header" aria-hidden="true">
+                <span>RESEARCH DOSSIERS</span>
+                <span>IN PREPARATION</span>
+              </div>
+
+              <div class="specimen-frame__plate">
+                <a href={withBase('/features/')} class="specimen-frame__link" aria-label="了解深度专题">
+                  <FeatureCoverFallback
+                    code="CHAOZHI RESEARCH DOSSIERS"
+                    label="深度专题研究档案体系"
+                    titleEn="Sustained Inquiry · Evidence · Synthesis"
+                    aspect="wide"
+                  />
+                </a>
+              </div>
+
+              <div class="specimen-frame__caption">
+                <span>EDITORIAL PLATE — 深度专题研究计划筹备中 · 聚焦 HPC、AI 与科学探索的长期关键问题</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   </section>
 
@@ -1246,8 +1360,16 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
     align-items: center;
   }
 
+  .in-focus__rubric-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    margin-bottom: 1rem;
+  }
+
   .in-focus__rubric {
-    margin: 0 0 1rem;
+    margin: 0;
     display: flex;
     align-items: center;
     gap: 0.55rem;
@@ -1256,6 +1378,63 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
     font-weight: 500;
     letter-spacing: 0.14em;
     color: var(--color-deep-accent);
+  }
+
+  .in-focus__title-link {
+    color: inherit;
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .in-focus__title-link:hover {
+    color: var(--color-deep-accent);
+  }
+
+  .in-focus__meta-bar {
+    margin-top: 1.25rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--color-deep-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    color: var(--color-deep-muted);
+  }
+
+  .in-focus__secondary {
+    margin-top: 1.75rem;
+  }
+
+  .in-focus__secondary-label {
+    margin: 0 0 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    color: rgba(244, 242, 236, 0.55);
+  }
+
+  .in-focus__prep-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: #f0d399;
+    border: 1px solid rgba(240, 211, 153, 0.36);
+    background-color: rgba(240, 211, 153, 0.08);
+  }
+
+  .in-focus__prep-note {
+    margin: 1rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-deep-border);
+    font-size: 0.85rem;
+    line-height: 1.75;
+    color: rgba(244, 242, 236, 0.68);
+    max-width: 36rem;
   }
 
   .in-focus__title-en {
@@ -1287,7 +1466,7 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
 
   .in-focus__dossier {
     list-style: none;
-    margin: 2rem 0 0;
+    margin: 0;
     padding: 0;
     border-top: 1px solid var(--color-deep-border);
   }
@@ -1356,6 +1535,29 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
 
   .in-focus__actions {
     margin-top: 1.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem 1.75rem;
+  }
+
+  .in-focus__explore {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    color: rgba(244, 242, 236, 0.82);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(244, 242, 236, 0.32);
+    padding-bottom: 0.18rem;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .in-focus__explore:hover {
+    color: var(--color-deep-accent);
+    border-color: var(--color-deep-accent);
   }
 
   .in-focus__cta {

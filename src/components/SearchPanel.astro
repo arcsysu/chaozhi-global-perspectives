@@ -88,6 +88,7 @@
     publishedAt: string;
     coverImage: string | null;
     isDemo?: boolean;
+    type?: 'article' | 'feature';
   }
 
   const panel = document.getElementById('search-panel');
@@ -163,14 +164,20 @@
 
     const html = results
       .map((e) => {
+        const isFeature = e.type === 'feature';
         const isDemo = e.isDemo === true;
-        const linkPrefix = isDemo ? `${baseUrl}demo/` : `${baseUrl}articles/`;
+        const linkPrefix = isFeature
+          ? `${baseUrl}features/`
+          : isDemo
+            ? `${baseUrl}demo/`
+            : `${baseUrl}articles/`;
         const href = `${linkPrefix}${encodeURIComponent(e.id)}/`;
+        const badge = isFeature ? '<span class="search-result__badge">深度专题</span>' : '';
 
         return `
           <a href="${href}" class="search-result" role="option">
             <time class="search-result__date">${formatMonoDate(e.publishedAt)}</time>
-            <span class="search-result__title">${escapeHtml(e.title)}</span>
+            <span class="search-result__title">${badge}${escapeHtml(e.title)}</span>
             <span class="search-result__arrow" aria-hidden="true">→</span>
           </a>
         `;
@@ -387,6 +394,20 @@
     color: var(--color-heading);
     line-height: 1.45;
     transition: color var(--transition-fast);
+  }
+
+  :global(.search-panel__results .search-result__badge) {
+    display: inline-block;
+    margin-right: 0.45rem;
+    padding: 0.08rem 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: #182524;
+    background-color: #e4eae8;
+    border: 1px solid #b9c9c4;
+    vertical-align: middle;
   }
 
   :global(.search-panel__results .search-result__arrow) {

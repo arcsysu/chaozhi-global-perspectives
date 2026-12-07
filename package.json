@@ -1,1 +1,25 @@
-{"name":"chaozhi-global-vision","version":"0.1.0","type":"module","private":true,"description":"超智全球视野 — Chaozhi Global Perspectives","scripts":{"dev":"astro dev","start":"astro dev","build":"astro build","preview":"astro preview","astro":"astro","check":"astro check"},"dependencies":{"astro":"^5.7.0"},"devDependencies":{"@astrojs/check":"^0.9.4","typescript":"^5.7.0"}}
+{
+  "name": "chaozhi-global-vision",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "超智全球视野 — Chaozhi Global Perspectives",
+  "scripts": {
+    "dev": "astro dev",
+    "dev:features-preview": "CHAOZHI_FEATURE_PREVIEW=1 astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "build:features-preview": "CHAOZHI_FEATURE_PREVIEW=1 astro build",
+    "preview": "astro preview",
+    "preview:features": "CHAOZHI_FEATURE_PREVIEW=1 astro preview --host 0.0.0.0 --port 4404",
+    "astro": "astro",
+    "check": "astro check"
+  },
+  "dependencies": {
+    "astro": "^5.7.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "typescript": "^5.7.0"
+  }
+}

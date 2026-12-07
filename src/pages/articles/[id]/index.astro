@@ -22,6 +22,7 @@ import {
   getRelatedArticles,
 } from '@/utils/article-meta';
 import { withBase } from '@/utils/site';
+import { getFeaturesForArticle } from '@/utils/features';
 import type { ArticleHeadMeta } from '@/layouts/ArticleLayout.astro';
 
 export async function getStaticPaths() {
@@ -67,6 +68,7 @@ const resolvedCover = data.coverImage
 
 const currentMeta = allPublished.find((a) => a.id === id);
 const related = currentMeta ? getRelatedArticles(currentMeta, allPublished, 3) : [];
+const featureLinks = await getFeaturesForArticle(id);
 
 const meta: ArticleHeadMeta = {
   title: data.title,
@@ -98,6 +100,7 @@ const meta: ArticleHeadMeta = {
   prev={prev}
   next={next}
   related={related}
+  featureLinks={featureLinks}
   linkPrefix="/articles/"
 >
   <Content />

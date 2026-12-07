@@ -1,0 +1,1260 @@
+/**
+ * 深度专题详情页样式表 (feature-detail.css)
+ *
+ * 融合 V1 深墨绿专题封面视觉 × V2 三栏学术出版物长文阅读架构。
+ * 所有规则均限定于 .dossier-detail-shell，绝不污染首页及普通文章页。
+ */
+
+.dossier-detail-shell {
+  --dos-ink: var(--color-heading, #181818);
+  --dos-accent: var(--color-brand, #b63a2b);
+  --dos-deep: var(--color-deep, #182524);
+  --dos-deep-elev: var(--color-deep-elevated, #213230);
+  --dos-deep-border: var(--color-deep-border, rgba(247, 246, 242, 0.16));
+  --dos-deep-text: var(--color-deep-text, #f4f2ec);
+  --dos-deep-muted: var(--color-deep-muted, #a6b2ad);
+  --dos-deep-accent: var(--color-deep-accent, #e06d5b);
+  --dos-surface: var(--color-surface, #fbfaf7);
+  --dos-surface-alt: var(--color-surface-alt, #efece4);
+  --dos-border: var(--color-border, #d5d2c9);
+  --dos-border-subtle: #e3e0d7;
+  padding-bottom: clamp(2.5rem, 5vw, 4.5rem);
+}
+
+.dos-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   1. 全宽深墨绿专题封面刊头 (.dossier-hero)
+   ════════════════════════════════════════════════════════════════ */
+.dossier-hero {
+  background-color: var(--dos-deep);
+  color: var(--dos-deep-text);
+  padding-block: clamp(1.5rem, 3vw, 2.25rem) clamp(2.25rem, 4vw, 3.5rem);
+  border-bottom: 3px solid var(--dos-ink);
+}
+
+.dossier-hero__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--dos-deep-border);
+  margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
+}
+
+.dossier-hero__back {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  color: var(--dos-deep-muted);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.dossier-hero__back:hover {
+  color: var(--dos-deep-text);
+}
+
+.dossier-hero__bar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+}
+
+.dossier-hero__kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--dos-deep-accent);
+}
+
+.dossier-hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: clamp(2rem, 4vw, 4rem);
+  align-items: center;
+}
+
+.dossier-hero__title-en {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-editorial-en);
+  font-style: italic;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  line-height: 1.2;
+  color: rgba(244, 242, 236, 0.76);
+}
+
+.dossier-hero__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.9rem, 3.3vw, 2.85rem);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  color: var(--dos-deep-text);
+  text-wrap: balance;
+}
+
+.dossier-hero__summary {
+  margin: 1.2rem 0 0;
+  font-size: 0.98rem;
+  line-height: 1.8;
+  color: var(--dos-deep-muted);
+  max-width: 44rem;
+}
+
+.dossier-hero__meta {
+  margin: 1.5rem 0 0;
+  padding-top: 1.1rem;
+  border-top: 1px solid var(--dos-deep-border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2.25rem;
+}
+
+.dossier-hero__meta dt {
+  font-size: 0.64rem;
+  letter-spacing: 0.12em;
+  color: rgba(244, 242, 236, 0.55);
+  margin-bottom: 0.25rem;
+}
+
+.dossier-hero__meta dd {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--dos-deep-text);
+}
+
+.dossier-hero__frame {
+  border: 1px solid var(--dos-deep-border);
+  background-color: var(--dos-deep-elev);
+  padding: 0.85rem;
+}
+
+.dossier-hero__media {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background-color: #101a19;
+}
+
+.dossier-hero__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dossier-hero__caption {
+  margin: 0.7rem 0 0;
+  font-size: 0.74rem;
+  line-height: 1.55;
+  color: var(--dos-deep-muted);
+}
+
+.dossier-hero__notice {
+  margin-top: 1.75rem;
+  padding: 0.85rem 1.15rem;
+  border: 1px solid rgba(240, 211, 153, 0.34);
+  border-left: 3px solid #f0d399;
+  background-color: rgba(240, 211, 153, 0.08);
+  display: flex;
+  align-items: baseline;
+  gap: 0.85rem;
+}
+
+.dossier-hero__notice--info {
+  border-color: rgba(224, 109, 91, 0.38);
+  border-left-color: var(--dos-deep-accent);
+  background-color: rgba(224, 109, 91, 0.1);
+}
+
+.dossier-hero__notice-tag {
+  flex-shrink: 0;
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  color: #f0d399;
+}
+
+.dossier-hero__notice--info .dossier-hero__notice-tag {
+  color: #f2a396;
+}
+
+.dossier-hero__notice p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: rgba(244, 242, 236, 0.88);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   2. 移动端水平章节导轨 + 桌面三栏学术阅读网格
+   ════════════════════════════════════════════════════════════════ */
+.dossier-mobile-nav {
+  display: none;
+  position: sticky;
+  top: var(--height-header);
+  z-index: 20;
+  margin-top: 1rem;
+  padding-block: 0.65rem;
+  background-color: rgba(247, 246, 242, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--dos-border);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.dossier-mobile-nav__list {
+  display: flex;
+  gap: 0.5rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  white-space: nowrap;
+}
+
+.dossier-mobile-nav__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--dos-border);
+  background-color: var(--dos-surface);
+  font-size: 0.78rem;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.dossier-mobile-nav__link:hover {
+  border-color: var(--dos-ink);
+  color: var(--dos-accent);
+}
+
+.dossier-layout {
+  display: grid;
+  grid-template-columns: minmax(180px, 215px) minmax(0, 720px) minmax(200px, 245px);
+  justify-content: space-between;
+  gap: clamp(1.75rem, 3.2vw, 3rem);
+  padding-top: clamp(2.25rem, 4vw, 3.25rem);
+  align-items: start;
+}
+
+.dossier-layout__left,
+.dossier-layout__right {
+  position: sticky;
+  top: calc(var(--height-header) + 1.5rem);
+  max-height: calc(100vh - var(--height-header) - 2.5rem);
+  overflow-y: auto;
+}
+
+.dossier-layout__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2.75rem, 4.5vw, 3.75rem);
+}
+
+/* 左侧编号章节目录 */
+.dossier-toc {
+  border-top: 2px solid var(--dos-ink);
+  padding-top: 0.875rem;
+}
+
+.dossier-toc__title {
+  margin: 0 0 0.85rem;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--dos-ink);
+}
+
+.dossier-toc__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--dos-border);
+}
+
+.dossier-toc__link {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.45rem 0 0.45rem 0.75rem;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--color-text-muted);
+  text-decoration: none;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.dossier-toc__num {
+  font-size: 0.68rem;
+  color: var(--color-text-subtle);
+  flex-shrink: 0;
+}
+
+.dossier-toc__link:hover,
+.dossier-toc__link.is-active {
+  color: var(--dos-ink);
+  border-left-color: var(--dos-accent);
+  font-weight: 600;
+}
+
+.dossier-toc__link.is-active .dossier-toc__num {
+  color: var(--dos-accent);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   3. 通用章节栏头 & 模块排版
+   ════════════════════════════════════════════════════════════════ */
+.dossier-section {
+  scroll-margin-top: calc(var(--height-header) + 1.5rem);
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--dos-border);
+}
+
+.dossier-section:first-child {
+  padding-top: 0;
+  border-top: none;
+}
+
+.dossier-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1.35rem;
+}
+
+.dossier-section__title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.dossier-section__num {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  color: var(--dos-accent);
+}
+
+.dossier-section__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 2vw, 1.65rem);
+  font-weight: 700;
+  color: var(--dos-ink);
+  line-height: 1.28;
+}
+
+.dossier-section__en {
+  font-family: var(--font-editorial-en);
+  font-style: italic;
+  font-size: 1.05rem;
+  color: var(--color-text-muted);
+}
+
+.dossier-section__tag {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  color: var(--color-text-subtle);
+}
+
+/* ── 当前观点（高阅读优先级，但克制严谨） ── */
+.perspective-card {
+  padding: clamp(1.35rem, 2.5vw, 1.85rem);
+  background-color: var(--dos-surface);
+  border: 1px solid var(--dos-border);
+  border-left: 4px solid var(--dos-deep);
+}
+
+.perspective-card__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-bottom: 0.9rem;
+  margin-bottom: 1.15rem;
+  border-bottom: 1px solid var(--dos-border-subtle);
+}
+
+.perspective-card__ver {
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--dos-deep);
+}
+
+.perspective-card__date {
+  font-size: 0.74rem;
+  color: var(--color-text-subtle);
+}
+
+.perspective-card__summary {
+  margin: 0 0 1.2rem;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.72;
+  color: var(--dos-ink);
+}
+
+.perspective-card__blocks {
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--dos-border-subtle);
+}
+
+.perspective-subblock {
+  padding: 0.9rem 1rem;
+  background-color: var(--dos-surface-alt);
+}
+
+.perspective-subblock--uncertain {
+  border-left: 2px solid var(--dos-accent);
+}
+
+.perspective-subblock h3 {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--dos-ink);
+}
+
+.perspective-subblock ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  line-height: 1.65;
+  color: var(--color-text);
+}
+
+.perspective-subblock li {
+  margin-bottom: 0.35rem;
+}
+
+.perspective-card__foot {
+  margin-top: 1.15rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--dos-border-subtle);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.perspective-card__history-link {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--dos-accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--color-brand-border);
+}
+
+.perspective-card__history-link:hover {
+  color: var(--dos-ink);
+  border-color: var(--dos-ink);
+}
+
+/* ── 研究基线（明确标识为初始知识快照） ── */
+.baseline-box__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 0.95rem;
+  background-color: var(--dos-surface-alt);
+  border-left: 3px solid var(--color-text-muted);
+  margin-bottom: 1.25rem;
+  font-size: 0.78rem;
+  color: var(--color-text-muted);
+}
+
+.baseline-box__facets {
+  margin-top: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.baseline-facet {
+  padding: 1rem 1.1rem;
+  background-color: var(--dos-surface);
+  border: 1px solid var(--dos-border);
+}
+
+.baseline-facet h3 {
+  margin: 0 0 0.6rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--dos-ink);
+}
+
+.baseline-facet ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.86rem;
+  line-height: 1.68;
+  color: var(--color-text);
+}
+
+.baseline-facet li {
+  margin-bottom: 0.4rem;
+}
+
+/* ── 核心研究问题（学术编号列表，绝无虚假百分比） ── */
+.questions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--dos-ink);
+}
+
+.question-item {
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr);
+  gap: 0.9rem;
+  padding-block: 1.15rem;
+  border-bottom: 1px solid var(--dos-border);
+  align-items: baseline;
+}
+
+.question-item__num {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--dos-accent);
+}
+
+.question-item__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 0.85rem;
+}
+
+.question-item__q {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--dos-ink);
+}
+
+.question-item__status {
+  font-size: 0.68rem;
+  padding: 0.12rem 0.48rem;
+  border: 1px solid var(--dos-border);
+  background-color: var(--dos-surface);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.question-item__detail {
+  margin: 0.45rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--color-text-muted);
+}
+
+.question-item__note {
+  margin: 0.4rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--dos-deep);
+}
+
+/* ── 研究进展（时间线研究日志 + 可展开详情 + 大量记录渐进折叠） ── */
+.records-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 2px solid var(--dos-border);
+  padding-left: 1.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.record-entry {
+  position: relative;
+  padding: 1.1rem 1.25rem;
+  background-color: var(--dos-surface);
+  border: 1px solid var(--dos-border);
+  scroll-margin-top: calc(var(--height-header) + 1.5rem);
+}
+
+.record-entry::before {
+  content: '';
+  position: absolute;
+  left: -1.78rem;
+  top: 1.45rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background-color: var(--dos-deep);
+  border: 2px solid var(--color-bg);
+}
+
+.record-entry.is-hidden-overflow {
+  display: none;
+}
+
+.record-entry__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  margin-bottom: 0.45rem;
+}
+
+.record-entry__date {
+  font-size: 0.74rem;
+  color: var(--dos-accent);
+  font-weight: 500;
+}
+
+.record-entry__anchor {
+  font-size: 0.68rem;
+  color: var(--color-text-subtle);
+  text-decoration: none;
+}
+
+.record-entry__anchor:hover {
+  color: var(--dos-ink);
+}
+
+.record-entry__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.42;
+  color: var(--dos-ink);
+}
+
+.record-entry__summary {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  line-height: 1.72;
+  color: var(--color-text);
+}
+
+.record-entry__article-pill {
+  margin-top: 0.65rem;
+  font-size: 0.8rem;
+}
+
+.record-entry__article-pill a {
+  color: var(--dos-deep);
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid rgba(24, 37, 36, 0.3);
+}
+
+.record-entry__article-pill a:hover {
+  color: var(--dos-accent);
+  border-color: var(--dos-accent);
+}
+
+.record-entry__details {
+  margin-top: 0.85rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--dos-border-subtle);
+}
+
+.record-entry__details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.06em;
+  color: var(--dos-deep);
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.record-entry__details summary::-webkit-details-marker {
+  display: none;
+}
+
+.record-entry__details summary::before {
+  content: '+';
+  font-weight: 700;
+}
+
+.record-entry__details[open] summary::before {
+  content: '−';
+}
+
+.record-entry__detail-body {
+  margin-top: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  font-size: 0.87rem;
+  line-height: 1.72;
+}
+
+.record-detail-block h4 {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  color: var(--color-text-subtle);
+}
+
+.record-detail-block p,
+.record-detail-block ul {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.record-detail-block ul {
+  padding-left: 1.15rem;
+}
+
+.record-detail-block a {
+  color: var(--dos-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.records-more-btn {
+  margin-top: 1.25rem;
+  padding: 0.58rem 1.15rem;
+  border: 1px solid var(--dos-ink);
+  background-color: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.05em;
+  color: var(--dos-ink);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.records-more-btn:hover {
+  background-color: var(--dos-ink);
+  color: var(--color-bg);
+}
+
+/* ── 专题文章 & 前期研究材料（严格区分两类角色） ── */
+.articles-subgroup {
+  margin-bottom: 1.75rem;
+}
+
+.articles-subgroup:last-child {
+  margin-bottom: 0;
+}
+
+.articles-subgroup__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.articles-subgroup__title {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: var(--dos-deep);
+}
+
+.articles-subgroup__title--bg {
+  color: var(--color-text-muted);
+}
+
+.articles-subgroup__hint {
+  font-size: 0.78rem;
+  color: var(--color-text-subtle);
+}
+
+.dossier-articles-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--dos-border-strong);
+}
+
+.dossier-article-row {
+  border-bottom: 1px solid var(--dos-border);
+  padding-block: 1.05rem;
+}
+
+.dossier-article-row__link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.dossier-article-row__meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.85rem;
+  font-size: 0.72rem;
+  color: var(--color-text-subtle);
+  margin-bottom: 0.35rem;
+}
+
+.dossier-article-row__role {
+  padding: 0.08rem 0.42rem;
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  border: 1px solid var(--dos-border);
+}
+
+.dossier-article-row__role--research {
+  color: var(--dos-accent);
+  border-color: var(--color-brand-border);
+  background-color: var(--color-brand-soft);
+}
+
+.dossier-article-row__role--background {
+  color: var(--color-text-muted);
+  background-color: var(--dos-surface-alt);
+}
+
+.dossier-article-row__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--dos-ink);
+  transition: color var(--transition-fast);
+}
+
+.dossier-article-row__link:hover .dossier-article-row__title {
+  color: var(--dos-accent);
+}
+
+.dossier-article-row__summary {
+  margin: 0.4rem 0 0;
+  font-size: 0.87rem;
+  line-height: 1.66;
+  color: var(--color-text-muted);
+}
+
+.dossier-article-row__note {
+  margin: 0.45rem 0 0;
+  font-size: 0.81rem;
+  line-height: 1.55;
+  color: var(--dos-deep);
+}
+
+/* ── 观点演变历史 ── */
+.evolution-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.evolution-item {
+  padding: 1.15rem 1.3rem;
+  background-color: var(--dos-surface);
+  border: 1px solid var(--dos-border);
+}
+
+.evolution-item--current {
+  border-left: 3px solid var(--dos-deep);
+}
+
+.evolution-item__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-bottom: 0.6rem;
+}
+
+.evolution-item__ver {
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--dos-ink);
+}
+
+.evolution-item__current-tag {
+  margin-left: 0.45rem;
+  padding: 0.08rem 0.42rem;
+  font-size: 0.65rem;
+  color: var(--dos-deep);
+  background-color: rgba(24, 37, 36, 0.08);
+  border: 1px solid rgba(24, 37, 36, 0.25);
+}
+
+.evolution-item__date {
+  font-size: 0.74rem;
+  color: var(--color-text-subtle);
+}
+
+.evolution-item__summary {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  line-height: 1.68;
+  color: var(--dos-ink);
+}
+
+.evolution-item__change {
+  margin: 0.65rem 0 0;
+  padding: 0.6rem 0.85rem;
+  background-color: var(--dos-surface-alt);
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--color-text);
+}
+
+.evolution-item__details {
+  margin-top: 0.75rem;
+}
+
+.evolution-item__details summary {
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  color: var(--dos-accent);
+}
+
+.evolution-item__prose {
+  margin-top: 0.85rem;
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--dos-border-subtle);
+}
+
+/* ── 研究证据与参考资料（紧凑学术参考文献式 + 立场筛选） ── */
+.evidence-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1rem;
+}
+
+.evidence-filter-btn {
+  padding: 0.28rem 0.65rem;
+  border: 1px solid var(--dos-border);
+  background-color: transparent;
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.evidence-filter-btn.is-active,
+.evidence-filter-btn:hover {
+  border-color: var(--dos-ink);
+  background-color: var(--dos-ink);
+  color: var(--color-bg);
+}
+
+.evidence-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--dos-border);
+}
+
+.evidence-item {
+  padding-block: 0.85rem;
+  border-bottom: 1px solid var(--dos-border-subtle);
+  display: grid;
+  grid-template-columns: 2.3rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.evidence-item.is-hidden-overflow {
+  display: none;
+}
+
+.evidence-item__idx {
+  font-size: 0.72rem;
+  color: var(--color-text-subtle);
+}
+
+.evidence-item__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.3rem;
+}
+
+.evidence-pill {
+  font-size: 0.66rem;
+  padding: 0.06rem 0.4rem;
+  border: 1px solid var(--dos-border);
+  color: var(--color-text-muted);
+}
+
+.evidence-pill--supporting {
+  color: #184e47;
+  border-color: rgba(24, 78, 71, 0.3);
+  background-color: rgba(24, 78, 71, 0.06);
+}
+
+.evidence-pill--counter {
+  color: #8f3123;
+  border-color: rgba(182, 58, 43, 0.3);
+  background-color: rgba(182, 58, 43, 0.06);
+}
+
+.evidence-pill--contested {
+  color: #7c5218;
+  border-color: rgba(124, 82, 24, 0.32);
+  background-color: rgba(124, 82, 24, 0.06);
+}
+
+.evidence-item__title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--dos-ink);
+}
+
+.evidence-item__title a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid var(--dos-border);
+}
+
+.evidence-item__title a:hover {
+  color: var(--dos-accent);
+  border-color: var(--dos-accent);
+}
+
+.evidence-item__meta {
+  margin: 0.25rem 0 0;
+  font-size: 0.78rem;
+  color: var(--color-text-subtle);
+}
+
+.evidence-item__note {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* ── 结题综合研究报告（归档后自动提升视觉优先级） ── */
+.conclusion-box {
+  padding: clamp(1.5rem, 2.8vw, 2.25rem);
+  background-color: var(--dos-surface);
+  border: 1px solid var(--dos-border);
+  border-top: 3px solid var(--dos-deep);
+}
+
+.conclusion-box__kicker {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  color: var(--dos-accent);
+  margin: 0 0 0.55rem;
+}
+
+.conclusion-box__summary {
+  margin: 0 0 1.25rem;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.72;
+  color: var(--dos-ink);
+}
+
+.conclusion-linked-card {
+  margin-top: 1.25rem;
+  padding: 1rem 1.2rem;
+  background-color: var(--dos-surface-alt);
+  border-left: 3px solid var(--dos-accent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.conclusion-linked-card__label {
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--dos-accent);
+}
+
+.conclusion-linked-card__link {
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--dos-ink);
+  text-decoration: none;
+}
+
+.conclusion-linked-card__link:hover {
+  color: var(--dos-accent);
+}
+
+.conclusion-facets {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--dos-border);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1.15rem;
+}
+
+.conclusion-facet h3 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  color: var(--dos-ink);
+}
+
+.conclusion-facet ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  font-size: 0.84rem;
+  line-height: 1.65;
+  color: var(--color-text);
+}
+
+/* ── 右侧辅助栏 ── */
+.dossier-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.dossier-aside-box {
+  border-top: 2px solid var(--dos-ink);
+  padding-top: 0.85rem;
+}
+
+.dossier-aside-box__title {
+  margin: 0 0 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--dos-ink);
+}
+
+.dossier-aside-dl {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.dossier-aside-dl dt {
+  font-size: 0.64rem;
+  letter-spacing: 0.1em;
+  color: var(--color-text-subtle);
+  margin-bottom: 0.15rem;
+}
+
+.dossier-aside-dl dd {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--dos-ink);
+}
+
+.dossier-domain-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.dossier-domain-tag {
+  padding: 0.22rem 0.55rem;
+  border: 1px solid var(--dos-border);
+  background-color: var(--dos-surface);
+  font-size: 0.74rem;
+  color: var(--color-text-muted);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   4. 响应式适配
+   ════════════════════════════════════════════════════════════════ */
+@media (max-width: 1120px) {
+  .dossier-hero__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+
+  .dossier-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 235px);
+  }
+
+  .dossier-layout__left {
+    display: none;
+  }
+
+  .dossier-mobile-nav {
+    display: block;
+  }
+}
+
+@media (max-width: 820px) {
+  .dossier-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  .dossier-layout__right {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--dos-border);
+  }
+
+  .perspective-card__blocks,
+  .baseline-box__facets {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .dossier-hero {
+    padding-block: 1.15rem 1.75rem;
+  }
+
+  .dossier-hero__notice {
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .question-item {
+    grid-template-columns: 2.4rem minmax(0, 1fr);
+    gap: 0.55rem;
+  }
+
+  .records-timeline {
+    padding-left: 1rem;
+  }
+
+  .record-entry::before {
+    left: -1.42rem;
+  }
+}

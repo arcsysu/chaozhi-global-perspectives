@@ -21,6 +21,7 @@ import '@/styles/article-prose.css';
 import { withBase } from '@/utils/site';
 import { formatDateDot, type ArticleDomainInfo } from '@/utils/article-meta';
 import type { ArticleMeta } from '@/utils/articles';
+import type { ArticleFeatureLink } from '@/utils/features';
 
 export interface ArticleHeadMeta {
   title: string;
@@ -54,6 +55,7 @@ interface Props {
   prev?: NavItem | null;
   next?: NavItem | null;
   related?: ArticleMeta[];
+  featureLinks?: ArticleFeatureLink[];
   linkPrefix?: string;
 }
 
@@ -66,6 +68,7 @@ const {
   prev = null,
   next = null,
   related = [],
+  featureLinks = [],
   linkPrefix = '/articles/',
 } = Astro.props;
 
@@ -111,6 +114,30 @@ const isDemo = meta.isDemo ?? false;
               <span class="article-abstract__label v4-mono">ABSTRACT / 观察导语</span>
               <p class="article-head__summary">{meta.summary}</p>
             </div>
+
+            {featureLinks.length > 0 && (
+              <aside class="article-feature-links" aria-label="所属深度专题">
+                {featureLinks.map((fl) => (
+                  <div class="article-feature-link-row">
+                    <span class="article-feature-link-row__label">
+                      {fl.role === 'research'
+                        ? '本文属于深度专题：'
+                        : '本文为深度专题前期研究材料：'}
+                    </span>
+                    <a
+                      href={withBase(`/features/${encodeURIComponent(fl.slug)}/`)}
+                      class="article-feature-link-row__anchor"
+                    >
+                      <span>「{fl.title}」</span>
+                      {fl.isCandidatePreview && (
+                        <span class="article-feature-link-row__tag v4-mono">候选预览</span>
+                      )}
+                      <span class="article-feature-link-row__arrow" aria-hidden="true">→</span>
+                    </a>
+                  </div>
+                ))}
+              </aside>
+            )}
           </div>
 
           <dl class="article-dossier">
@@ -465,6 +492,69 @@ const isDemo = meta.isDemo ?? false;
     line-height: 1.75;
     color: var(--art-text-secondary);
     text-wrap: pretty;
+  }
+
+  /* ── 专题反向归属入口（仅关联公开专题的文章展示，克制不干扰正文） ── */
+  .article-feature-links {
+    margin-top: 1rem;
+    padding: 0.72rem 1rem;
+    border: 1px solid var(--art-border);
+    border-left: 3px solid var(--color-deep, #182524);
+    background-color: var(--art-surface);
+    max-width: 48rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .article-feature-link-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+
+  .article-feature-link-row__label {
+    color: var(--color-text-muted);
+  }
+
+  .article-feature-link-row__anchor {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    font-family: var(--font-serif);
+    font-weight: 600;
+    color: var(--color-deep, #182524);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(24, 37, 36, 0.26);
+    padding-bottom: 0.05rem;
+    transition: color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .article-feature-link-row__anchor:hover {
+    color: var(--art-accent);
+    border-color: var(--art-accent);
+  }
+
+  .article-feature-link-row__tag {
+    font-size: 0.64rem;
+    letter-spacing: 0.06em;
+    color: #7c5218;
+    background-color: rgba(154, 114, 34, 0.1);
+    border: 1px solid rgba(154, 114, 34, 0.32);
+    padding: 0.02rem 0.35rem;
+  }
+
+  .article-feature-link-row__arrow {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    transition: transform var(--transition-fast);
+  }
+
+  .article-feature-link-row__anchor:hover .article-feature-link-row__arrow {
+    transform: translateX(3px);
   }
 
   .article-dossier {

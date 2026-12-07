@@ -59,6 +59,7 @@ export const navItems: NavItem[] = [
   { label: '高性能计算', labelEn: 'Computing', path: '/sections/hpc/', matchPrefix: '/sections/hpc' },
   { label: '人工智能', labelEn: 'AI & Agents', path: '/sections/ai/', matchPrefix: '/sections/ai' },
   { label: '科学探索', labelEn: 'Science', path: '/sections/science/', matchPrefix: '/sections/science' },
+  { label: '深度专题', labelEn: 'Research Dossiers', path: '/features/', matchPrefix: '/features' },
   { label: '主题索引', labelEn: 'Topics', path: '/topics/', matchPrefix: '/topics' },
   { label: '时间归档', labelEn: 'Archive', path: '/archive/', matchPrefix: '/archive' },
   { label: '关于', labelEn: 'About', path: '/about/', matchPrefix: '/about' },

@@ -1,0 +1,1179 @@
+---
+/**
+ * 深度专题索引页 (/features/) — Research Dossiers
+ *
+ * 承担全部公开专题的发现、浏览与归档职责：
+ * - 明确区分于基于标签聚合的「主题索引 / Topics」；
+ * - 按真实公开状态分层呈现（正在研究 / 暂停与研究总结中 / 已归档 / 本地候选预览）；
+ * - 零专题时展示完整的专题研究理念与筹备态；
+ * - 当未来专题数量超过 8 个时自动启用轻量检索与状态筛选，保证长期可扩展性。
+ */
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import FeatureStatusBadge from '@/components/FeatureStatusBadge.astro';
+import FeatureCoverFallback from '@/components/FeatureCoverFallback.astro';
+import '@/styles/page.css';
+import { withBase } from '@/utils/site';
+import { formatMonoDate } from '@/utils/editorial';
+import {
+  getAllVisibleFeatures,
+  groupFeaturesForIndex,
+  isFeaturePreviewMode,
+} from '@/utils/features';
+
+const features = await getAllVisibleFeatures();
+const grouped = groupFeaturesForIndex(features);
+const previewMode = isFeaturePreviewMode();
+const hasAnyFeatures = features.length > 0;
+const showScalabilityFilter = features.length > 8;
+
+const primaryActiveGroup = [...grouped.active, ...grouped.candidates];
+
+function featureHref(slug: string): string {
+  return withBase(`/features/${encodeURIComponent(slug)}/`);
+}
+---
+
+<BaseLayout
+  title="深度专题 · Research Dossiers"
+  description="从重要的科学问题出发，持续探索、验证、积累证据并形成综合研究结论的长期深度专题档案。"
+>
+  <div class="container dossiers-page">
+    {/* ── 出版物开篇栏头 ── */}
+    <header class="dossiers-head">
+      <div class="dossiers-head__eyebrow">
+        <span>CHAOZHI / RESEARCH DOSSIERS</span>
+        <span>SUSTAINED SCIENTIFIC INQUIRY</span>
+      </div>
+
+      <div class="dossiers-head__main">
+        <div class="dossiers-head__titles">
+          <p class="dossiers-head__kicker">RESEARCH DOSSIERS</p>
+          <h1 class="dossiers-head__zh">深度专题</h1>
+          <p class="dossiers-head__en">Research Dossiers</p>
+          <p class="dossiers-head__lead">从重要的科学问题出发，持续探索、验证与思考。</p>
+        </div>
+
+        <aside class="dossiers-head__note" aria-label="关于深度专题与主题索引的区别">
+          <p class="dossiers-head__note-label">EDITORIAL NOTE / 栏目说明</p>
+          <p class="dossiers-head__note-text">
+            深度专题围绕明确的研究问题长期积累证据、记录阶段进展、修订认识并最终形成综合研究报告。若需按标签浏览全部单篇报道，请前往
+            <a href={withBase('/topics/')} class="dossiers-head__note-link">主题索引 →</a>
+          </p>
+        </aside>
+      </div>
+    </header>
+
+    {/* ── 本地候选预览诚实提示条（仅预览模式存在候选专题时显现） ── */}
+    {previewMode && grouped.candidates.length > 0 && (
+      <div class="dossiers-preview-notice" role="note">
+        <span class="dossiers-preview-notice__tag">LOCAL PREVIEW</span>
+        <p class="dossiers-preview-notice__text">
+          当前处于本地专题预览模式，下方「候选研究方向」基于站内真实历史文章整理，仅用于公开展示层视觉与结构验证，尚未通过正式专题立项与研究流程启动，不会进入默认生产构建与公开搜索索引。
+        </p>
+      </div>
+    )}
+
+    {/* ── 扩展性筛选栏（专题超过 8 篇时自动出现，避免未来百篇规模下长页失控） ── */}
+    {showScalabilityFilter && (
+      <div class="dossiers-filter" id="dossiers-filter" aria-label="筛选深度专题">
+        <input
+          type="search"
+          id="dossiers-search-input"
+          class="dossiers-filter__input"
+          placeholder="按专题名称、研究问题或领域关键词筛选…"
+          aria-label="筛选专题关键词"
+        />
+        <div class="dossiers-filter__tabs" role="tablist">
+          <button type="button" class="dossiers-filter__tab is-active" data-status-filter="all">全部 ({features.length})</button>
+          {grouped.active.length > 0 && (
+            <button type="button" class="dossiers-filter__tab" data-status-filter="active">正在研究 ({grouped.active.length})</button>
+          )}
+          {grouped.concludingOrPaused.length > 0 && (
+            <button type="button" class="dossiers-filter__tab" data-status-filter="mid">暂停/结题中 ({grouped.concludingOrPaused.length})</button>
+          )}
+          {grouped.archived.length > 0 && (
+            <button type="button" class="dossiers-filter__tab" data-status-filter="archived">已归档 ({grouped.archived.length})</button>
+          )}
+        </div>
+      </div>
+    )}
+
+    {!hasAnyFeatures ? (
+      /* ════════════════════════════════════════════════════════════════
+         零专题真实筹备态（不虚构已启动专题）
+         ════════════════════════════════════════════════════════════════ */
+      <section class="dossiers-empty" aria-label="深度专题计划介绍">
+        <div class="dossiers-empty__banner">
+          <div class="dossiers-empty__banner-copy">
+            <span class="dossiers-empty__pill">首期专题筹备中 · IN PREPARATION</span>
+            <h2 class="dossiers-empty__title">从前沿观察，走向深度研究。</h2>
+            <p class="dossiers-empty__desc">
+              围绕值得深入研究的科学问题，主动寻找证据，探索技术机制，持续修正与深化我们的认识。首期深度专题完成立项、研究基线初始化与审核后，将在此公开发布并持续更新。
+            </p>
+          </div>
+          <div class="dossiers-empty__banner-visual">
+            <FeatureCoverFallback
+              code="CHAOZHI RESEARCH DOSSIERS"
+              label="深度专题研究档案"
+              titleEn="Question · Baseline · Evidence · Synthesis"
+              aspect="wide"
+            />
+          </div>
+        </div>
+
+        <div class="dossiers-methodology">
+          <h3 class="dossiers-methodology__heading">RESEARCH ARCHITECTURE / 专题研究机制</h3>
+          <ol class="dossiers-methodology__grid" role="list">
+            <li class="dossiers-methodology__step">
+              <span class="dossiers-methodology__num">01</span>
+              <h4>明确研究问题与基线</h4>
+              <p>从真实的科学计算与前沿进展出发，界定研究边界、核心待验证问题与初始知识基线，明确已知事实与尚未验证的假设。</p>
+            </li>
+            <li class="dossiers-methodology__step">
+              <span class="dossiers-methodology__num">02</span>
+              <h4>持续积累公开研究证据</h4>
+              <p>跟踪论文、技术报告、系统数据、反例与不同视角；有实质新证据即沉淀为公开研究记录，不强求每日拼凑文章。</p>
+            </li>
+            <li class="dossiers-methodology__step">
+              <span class="dossiers-methodology__num">03</span>
+              <h4>保留可追溯的观点演变</h4>
+              <p>当新证据改变核心判断时，迭代发布新的研究观点版本，同时完整保留历史观点与修订依据，不事后涂改认识过程。</p>
+            </li>
+            <li class="dossiers-methodology__step">
+              <span class="dossiers-methodology__num">04</span>
+              <h4>形成综合研究报告归档</h4>
+              <p>研究结题并通过审核后发布综合研究报告，原基线、阶段记录、专题文章与参考资料作为长期知识资产永久留存。</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="dossiers-empty__footer">
+          <a href={withBase('/')} class="dossiers-btn dossiers-btn--primary">返回首页最新观察 →</a>
+          <a href={withBase('/topics/')} class="dossiers-btn">浏览全部主题索引 →</a>
+        </div>
+      </section>
+    ) : (
+      <div class="dossiers-sections">
+        {/* ════════════════════════════════════════════════════════════════
+            1. 正在研究的专题（及本地预览模式下的候选研究方向）
+            ════════════════════════════════════════════════════════════════ */}
+        {primaryActiveGroup.length > 0 && (
+          <section class="dossiers-group" aria-labelledby="group-active-heading">
+            <div class="dossiers-group__head">
+              <div class="dossiers-group__titles">
+                <h2 id="group-active-heading" class="dossiers-group__zh">
+                  {grouped.active.length > 0 ? '正在研究' : '候选研究方向'}
+                </h2>
+                <span class="dossiers-group__en">
+                  {grouped.active.length > 0 ? 'Active Research Dossiers' : 'Candidate Research Directions · Local Preview'}
+                </span>
+              </div>
+              <span class="dossiers-group__count">
+                {String(primaryActiveGroup.length).padStart(2, '0')} DOSSIER{primaryActiveGroup.length > 1 ? 'S' : ''}
+              </span>
+            </div>
+
+            <div class="dossiers-featured-list">
+              {primaryActiveGroup.map((feature, index) => (
+                <article
+                  class="dossier-feature-card"
+                  data-dossier-card
+                  data-status-group="active"
+                  data-search-text={`${feature.title} ${feature.titleEn ?? ''} ${feature.summary} ${feature.manifest.domainTags.join(' ')}`.toLowerCase()}
+                >
+                  <a
+                    href={featureHref(feature.slug)}
+                    class="dossier-feature-card__media"
+                    aria-label={feature.title}
+                  >
+                    {feature.coverImage ? (
+                      <img
+                        src={feature.coverImage}
+                        alt={feature.coverCaption || feature.title}
+                        loading={index === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                      />
+                    ) : (
+                      <FeatureCoverFallback
+                        code={`DOSSIER ${String(index + 1).padStart(2, '0')}`}
+                        label={feature.title}
+                        titleEn={feature.titleEn}
+                        aspect="wide"
+                      />
+                    )}
+                  </a>
+
+                  <div class="dossier-feature-card__body">
+                    <div class="dossier-feature-card__meta-top">
+                      <span class="dossier-feature-card__num">
+                        DOSSIER {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <FeatureStatusBadge status={feature.publicStatus} surface="light" />
+                    </div>
+
+                    {feature.titleEn && (
+                      <p class="dossier-feature-card__en">{feature.titleEn}</p>
+                    )}
+
+                    <h3 class="dossier-feature-card__title">
+                      <a href={featureHref(feature.slug)}>{feature.title}</a>
+                    </h3>
+
+                    <p class="dossier-feature-card__summary">{feature.summary}</p>
+
+                    {feature.manifest.researchQuestions.length > 0 && (
+                      <div class="dossier-feature-card__questions">
+                        <span class="dossier-feature-card__q-label">核心关注问题</span>
+                        <p class="dossier-feature-card__q-sample">
+                          {feature.manifest.researchQuestions[0].question}
+                        </p>
+                      </div>
+                    )}
+
+                    <div class="dossier-feature-card__foot">
+                      <dl class="dossier-feature-card__dates">
+                        <div>
+                          <dt>{feature.isCandidatePreview ? '筹备日期' : '开始研究'}</dt>
+                          <dd>{formatMonoDate(feature.startedAt)}</dd>
+                        </div>
+                        <div>
+                          <dt>{feature.isCandidatePreview ? '最近整理' : '最近公开更新'}</dt>
+                          <dd>{formatMonoDate(feature.lastPublicUpdateAt)}</dd>
+                        </div>
+                        {(feature.records.length > 0 || feature.allRelatedArticles.length > 0) && (
+                          <div>
+                            <dt>已公开材料</dt>
+                            <dd>
+                              {feature.records.length > 0 && `${feature.records.length} 条记录`}
+                              {feature.records.length > 0 && feature.allRelatedArticles.length > 0 && ' · '}
+                              {feature.researchArticles.length > 0
+                                ? `${feature.researchArticles.length} 篇专题文章`
+                                : feature.backgroundArticles.length > 0
+                                  ? `${feature.backgroundArticles.length} 篇前期材料`
+                                  : ''}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+
+                      <a href={featureHref(feature.slug)} class="dossier-feature-card__cta">
+                        <span>进入专题档案</span>
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ════════════════════════════════════════════════════════════════
+            2. 暂停研究 & 正在结题（严格区分状态语义）
+            ════════════════════════════════════════════════════════════════ */}
+        {grouped.concludingOrPaused.length > 0 && (
+          <section class="dossiers-group" aria-labelledby="group-mid-heading">
+            <div class="dossiers-group__head">
+              <div class="dossiers-group__titles">
+                <h2 id="group-mid-heading" class="dossiers-group__zh">阶段整理与暂停研究</h2>
+                <span class="dossiers-group__en">Concluding &amp; Paused Dossiers</span>
+              </div>
+              <span class="dossiers-group__count">
+                {String(grouped.concludingOrPaused.length).padStart(2, '0')} DOSSIER{grouped.concludingOrPaused.length > 1 ? 'S' : ''}
+              </span>
+            </div>
+
+            <div class="dossiers-mid-grid">
+              {grouped.concludingOrPaused.map((feature) => (
+                <article
+                  class="dossier-mid-card"
+                  data-dossier-card
+                  data-status-group="mid"
+                  data-search-text={`${feature.title} ${feature.titleEn ?? ''} ${feature.summary}`.toLowerCase()}
+                >
+                  <div class="dossier-mid-card__head">
+                    <FeatureStatusBadge status={feature.publicStatus} surface="light" />
+                    <span class="dossier-mid-card__date">
+                      更新 · {formatMonoDate(feature.lastPublicUpdateAt)}
+                    </span>
+                  </div>
+                  {feature.titleEn && <p class="dossier-mid-card__en">{feature.titleEn}</p>}
+                  <h3 class="dossier-mid-card__title">
+                    <a href={featureHref(feature.slug)}>{feature.title}</a>
+                  </h3>
+                  <p class="dossier-mid-card__summary">{feature.summary}</p>
+                  <div class="dossier-mid-card__foot">
+                    <span class="dossier-mid-card__start">
+                      始于 {formatMonoDate(feature.startedAt)}
+                    </span>
+                    <a href={featureHref(feature.slug)} class="dossier-mid-card__link">
+                      查看已公开档案 →
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ════════════════════════════════════════════════════════════════
+            3. 已归档专题（长期知识资产，克制紧凑档案式排版）
+            ════════════════════════════════════════════════════════════════ */}
+        {grouped.archived.length > 0 && (
+          <section class="dossiers-group" aria-labelledby="group-archived-heading">
+            <div class="dossiers-group__head">
+              <div class="dossiers-group__titles">
+                <h2 id="group-archived-heading" class="dossiers-group__zh">已归档研究档案</h2>
+                <span class="dossiers-group__en">Archived Research Dossiers</span>
+              </div>
+              <span class="dossiers-group__count">
+                {String(grouped.archived.length).padStart(2, '0')} ARCHIVED
+              </span>
+            </div>
+
+            <ol class="dossiers-archive-list" role="list">
+              {grouped.archived.map((feature) => (
+                <li
+                  class="dossier-archive-row"
+                  data-dossier-card
+                  data-status-group="archived"
+                  data-search-text={`${feature.title} ${feature.titleEn ?? ''} ${feature.summary} ${feature.manifest.conclusionSummary ?? ''}`.toLowerCase()}
+                >
+                  <div class="dossier-archive-row__period">
+                    <span class="dossier-archive-row__period-label">研究期间</span>
+                    <span class="dossier-archive-row__period-val">
+                      {formatMonoDate(feature.startedAt)} —{' '}
+                      {formatMonoDate(feature.concludedAt ?? feature.lastPublicUpdateAt)}
+                    </span>
+                    <FeatureStatusBadge status="archived" surface="light" />
+                  </div>
+
+                  <div class="dossier-archive-row__content">
+                    <h3 class="dossier-archive-row__title">
+                      <a href={featureHref(feature.slug)}>{feature.title}</a>
+                    </h3>
+                    {feature.titleEn && (
+                      <p class="dossier-archive-row__en">{feature.titleEn}</p>
+                    )}
+                    <p class="dossier-archive-row__summary">
+                      {feature.manifest.conclusionSummary || feature.conclusion?.summary || feature.summary}
+                    </p>
+                  </div>
+
+                  <div class="dossier-archive-row__action">
+                    <a href={featureHref(feature.slug)} class="dossier-archive-row__link">
+                      {feature.conclusion || feature.conclusionLinkedArticle
+                        ? '阅读结题报告 →'
+                        : '查看研究档案 →'}
+                    </a>
+                    {feature.concludedAt && (
+                      <span class="dossier-archive-row__done">
+                        完成于 {formatMonoDate(feature.concludedAt)}
+                      </span>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </div>
+    )}
+  </div>
+</BaseLayout>
+
+<script>
+  function initDossiersFilter(): void {
+    const filterBar = document.getElementById('dossiers-filter');
+    if (!filterBar || filterBar.dataset.bound === '1') return;
+    filterBar.dataset.bound = '1';
+
+    const input = document.getElementById('dossiers-search-input') as HTMLInputElement | null;
+    const tabs = Array.from(filterBar.querySelectorAll<HTMLButtonElement>('[data-status-filter]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-dossier-card]'));
+    let activeStatus = 'all';
+
+    function applyFilter(): void {
+      const q = (input?.value || '').trim().toLowerCase();
+      cards.forEach((card) => {
+        const group = card.dataset.statusGroup || '';
+        const text = card.dataset.searchText || '';
+        const matchStatus = activeStatus === 'all' || group === activeStatus;
+        const matchQuery = !q || text.includes(q);
+        card.style.display = matchStatus && matchQuery ? '' : 'none';
+      });
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        activeStatus = tab.dataset.statusFilter || 'all';
+        tabs.forEach((t) => t.classList.toggle('is-active', t === tab));
+        applyFilter();
+      });
+    });
+
+    input?.addEventListener('input', applyFilter);
+  }
+
+  document.addEventListener('astro:page-load', initDossiersFilter);
+</script>
+
+<style>
+  .dossiers-page {
+    padding-top: clamp(1.75rem, 3vw, 2.75rem);
+    padding-bottom: clamp(2.5rem, 5vw, 4rem);
+  }
+
+  /* ── 出版物页头 ── */
+  .dossiers-head {
+    padding-bottom: clamp(1.75rem, 3vw, 2.5rem);
+    border-bottom: 2px solid var(--color-border-strong);
+  }
+
+  .dossiers-head__eyebrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.75rem;
+    margin-bottom: clamp(1.25rem, 2.5vw, 2rem);
+    border-bottom: 1px solid var(--color-border);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.12em;
+    color: var(--color-text-subtle);
+  }
+
+  .dossiers-head__main {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(1.5rem, 4vw, 3.5rem);
+    align-items: end;
+  }
+
+  .dossiers-head__kicker {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--color-brand);
+  }
+
+  .dossiers-head__zh {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 3.6vw, 2.95rem);
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    color: var(--color-heading);
+  }
+
+  .dossiers-head__en {
+    margin: 0.35rem 0 0;
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: clamp(1.2rem, 1.8vw, 1.55rem);
+    color: var(--color-text-muted);
+  }
+
+  .dossiers-head__lead {
+    margin: 0.85rem 0 0;
+    font-size: 1rem;
+    line-height: 1.72;
+    color: var(--color-text);
+  }
+
+  .dossiers-head__note {
+    padding: 1rem 1.25rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-deep);
+  }
+
+  .dossiers-head__note-label {
+    margin: 0 0 0.45rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    color: var(--color-deep);
+  }
+
+  .dossiers-head__note-text {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.72;
+    color: var(--color-text-muted);
+  }
+
+  .dossiers-head__note-link {
+    color: var(--color-brand);
+    font-weight: 500;
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-brand-border);
+    margin-left: 0.25rem;
+  }
+
+  .dossiers-head__note-link:hover {
+    color: var(--color-brand-strong);
+    border-color: var(--color-brand-strong);
+  }
+
+  /* ── 本地预览提示条 ── */
+  .dossiers-preview-notice {
+    margin-top: 1.5rem;
+    padding: 0.85rem 1.15rem;
+    background-color: #f4eedf;
+    border: 1px solid #d8c89e;
+    border-left: 3px solid #8a641d;
+    display: flex;
+    align-items: baseline;
+    gap: 0.85rem;
+  }
+
+  .dossiers-preview-notice__tag {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: #6b4e16;
+  }
+
+  .dossiers-preview-notice__text {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.65;
+    color: #534321;
+  }
+
+  /* ── 未来扩展筛选栏 ── */
+  .dossiers-filter {
+    margin-top: 1.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .dossiers-filter__input {
+    min-width: min(100%, 20rem);
+    padding: 0.55rem 0.85rem;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-surface);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    color: var(--color-heading);
+  }
+
+  .dossiers-filter__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .dossiers-filter__tab {
+    padding: 0.4rem 0.8rem;
+    border: 1px solid var(--color-border);
+    background-color: transparent;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+  }
+
+  .dossiers-filter__tab.is-active,
+  .dossiers-filter__tab:hover {
+    border-color: var(--color-heading);
+    background-color: var(--color-heading);
+    color: var(--color-bg);
+  }
+
+  /* ── 分组栏头 ── */
+  .dossiers-sections {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(3rem, 5vw, 4.5rem);
+    margin-top: clamp(2rem, 3.5vw, 3rem);
+  }
+
+  .dossiers-group__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid var(--color-border-strong);
+    margin-bottom: clamp(1.5rem, 2.5vw, 2.25rem);
+  }
+
+  .dossiers-group__titles {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.4rem 1rem;
+  }
+
+  .dossiers-group__zh {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.35rem, 2vw, 1.65rem);
+    font-weight: 700;
+    color: var(--color-heading);
+  }
+
+  .dossiers-group__en {
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: 1.1rem;
+    color: var(--color-text-muted);
+  }
+
+  .dossiers-group__count {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.12em;
+    color: var(--color-text-subtle);
+    white-space: nowrap;
+  }
+
+  /* ── 正在研究：大尺度科学杂志横幅卡片 ── */
+  .dossiers-featured-list {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(2rem, 3.5vw, 3rem);
+  }
+
+  .dossier-feature-card {
+    display: grid;
+    grid-template-columns: minmax(0, 5.5fr) minmax(0, 6.5fr);
+    gap: clamp(1.5rem, 3.2vw, 3rem);
+    padding-bottom: clamp(2rem, 3.5vw, 3rem);
+    border-bottom: 1px solid var(--color-border);
+    align-items: start;
+  }
+
+  .dossier-feature-card:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  .dossier-feature-card__media {
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    background-color: var(--color-deep);
+    text-decoration: none;
+  }
+
+  .dossier-feature-card__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform var(--transition-image);
+  }
+
+  .dossier-feature-card__media:hover img {
+    transform: scale(1.025);
+  }
+
+  .dossier-feature-card__body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .dossier-feature-card__meta-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.65rem 1rem;
+    margin-bottom: 0.8rem;
+  }
+
+  .dossier-feature-card__num {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    color: var(--color-brand);
+  }
+
+  .dossier-feature-card__en {
+    margin: 0 0 0.35rem;
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: clamp(1.1rem, 1.5vw, 1.35rem);
+    line-height: 1.25;
+    color: var(--color-text-muted);
+  }
+
+  .dossier-feature-card__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.45rem, 2.2vw, 1.95rem);
+    font-weight: 700;
+    line-height: 1.28;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .dossier-feature-card__title a {
+    color: var(--color-heading);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+
+  .dossier-feature-card__title a:hover {
+    color: var(--color-brand);
+  }
+
+  .dossier-feature-card__summary {
+    margin: 0.9rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.78;
+    color: var(--color-text);
+  }
+
+  .dossier-feature-card__questions {
+    margin-top: 1.1rem;
+    padding: 0.75rem 1rem;
+    background-color: var(--color-surface-alt);
+    border-left: 2px solid var(--color-deep);
+  }
+
+  .dossier-feature-card__q-label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    color: var(--color-text-subtle);
+    margin-bottom: 0.25rem;
+  }
+
+  .dossier-feature-card__q-sample {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 0.9rem;
+    color: var(--color-heading);
+    line-height: 1.55;
+  }
+
+  .dossier-feature-card__foot {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+  }
+
+  .dossier-feature-card__dates {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.75rem;
+    margin: 0;
+  }
+
+  .dossier-feature-card__dates dt {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.08em;
+    color: var(--color-text-subtle);
+    margin-bottom: 0.18rem;
+  }
+
+  .dossier-feature-card__dates dd {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--color-heading);
+  }
+
+  .dossier-feature-card__cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.55rem 1.1rem;
+    background-color: var(--color-deep);
+    color: var(--color-deep-text);
+    font-size: 0.84rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    transition: background-color var(--transition-fast);
+  }
+
+  .dossier-feature-card__cta:hover {
+    background-color: var(--color-brand);
+    color: var(--color-bg);
+  }
+
+  /* ── 暂停与结题中 ── */
+  .dossiers-mid-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem;
+  }
+
+  .dossier-mid-card {
+    padding: 1.5rem;
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-top: 2px solid var(--color-heading);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .dossier-mid-card__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .dossier-mid-card__date {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-text-subtle);
+  }
+
+  .dossier-mid-card__en {
+    margin: 0 0 0.25rem;
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: 1rem;
+    color: var(--color-text-muted);
+  }
+
+  .dossier-mid-card__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  .dossier-mid-card__title a {
+    color: var(--color-heading);
+    text-decoration: none;
+  }
+
+  .dossier-mid-card__title a:hover {
+    color: var(--color-brand);
+  }
+
+  .dossier-mid-card__summary {
+    margin: 0.7rem 0 0;
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: var(--color-text-muted);
+    flex: 1;
+  }
+
+  .dossier-mid-card__foot {
+    margin-top: 1.15rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+
+  .dossier-mid-card__start {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--color-text-subtle);
+  }
+
+  .dossier-mid-card__link {
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--color-heading);
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-brand);
+  }
+
+  .dossier-mid-card__link:hover {
+    color: var(--color-brand);
+  }
+
+  /* ── 已归档档案列表 ── */
+  .dossiers-archive-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--color-border-strong);
+  }
+
+  .dossier-archive-row {
+    display: grid;
+    grid-template-columns: 13.5rem minmax(0, 1fr) 10.5rem;
+    gap: 1.5rem;
+    padding-block: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
+    align-items: start;
+  }
+
+  .dossier-archive-row__period {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+  }
+
+  .dossier-archive-row__period-label {
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    color: var(--color-text-subtle);
+  }
+
+  .dossier-archive-row__period-val {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--color-heading);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .dossier-archive-row__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-wrap: balance;
+  }
+
+  .dossier-archive-row__title a {
+    color: var(--color-heading);
+    text-decoration: none;
+  }
+
+  .dossier-archive-row__title a:hover {
+    color: var(--color-brand);
+  }
+
+  .dossier-archive-row__en {
+    margin: 0.2rem 0 0;
+    font-family: var(--font-editorial-en);
+    font-style: italic;
+    font-size: 0.95rem;
+    color: var(--color-text-muted);
+  }
+
+  .dossier-archive-row__summary {
+    margin: 0.6rem 0 0;
+    font-size: 0.88rem;
+    line-height: 1.72;
+    color: var(--color-text-muted);
+  }
+
+  .dossier-archive-row__action {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.45rem;
+  }
+
+  .dossier-archive-row__link {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-heading);
+    text-decoration: none;
+    border-bottom: 1.5px solid var(--color-brand);
+    padding-bottom: 0.12rem;
+    white-space: nowrap;
+  }
+
+  .dossier-archive-row__link:hover {
+    color: var(--color-brand);
+  }
+
+  .dossier-archive-row__done {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--color-text-subtle);
+  }
+
+  /* ── 零专题筹备态 ── */
+  .dossiers-empty {
+    margin-top: clamp(2rem, 3.5vw, 3rem);
+  }
+
+  .dossiers-empty__banner {
+    display: grid;
+    grid-template-columns: minmax(0, 6.5fr) minmax(0, 5.5fr);
+    gap: clamp(1.75rem, 4vw, 3.5rem);
+    padding: clamp(1.75rem, 3.5vw, 3rem);
+    background-color: var(--color-deep);
+    color: var(--color-deep-text);
+    align-items: center;
+  }
+
+  .dossiers-empty__pill {
+    display: inline-block;
+    padding: 0.22rem 0.65rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: #f0d399;
+    border: 1px solid rgba(240, 211, 153, 0.36);
+    background-color: rgba(240, 211, 153, 0.08);
+    margin-bottom: 1rem;
+  }
+
+  .dossiers-empty__title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(1.65rem, 2.8vw, 2.35rem);
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--color-deep-text);
+  }
+
+  .dossiers-empty__desc {
+    margin: 1rem 0 0;
+    font-size: 0.95rem;
+    line-height: 1.82;
+    color: var(--color-deep-muted);
+  }
+
+  .dossiers-empty__banner-visual {
+    border: 1px solid var(--color-deep-border);
+  }
+
+  .dossiers-methodology {
+    margin-top: clamp(2.5rem, 4vw, 3.5rem);
+  }
+
+  .dossiers-methodology__heading {
+    margin: 0 0 1.25rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.14em;
+    color: var(--color-text-subtle);
+  }
+
+  .dossiers-methodology__grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.5rem;
+    border-top: 1px solid var(--color-border-strong);
+    padding-top: 1.5rem;
+  }
+
+  .dossiers-methodology__num {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--color-brand);
+    margin-bottom: 0.55rem;
+  }
+
+  .dossiers-methodology__step h4 {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-serif);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--color-heading);
+  }
+
+  .dossiers-methodology__step p {
+    margin: 0;
+    font-size: 0.85rem;
+    line-height: 1.72;
+    color: var(--color-text-muted);
+  }
+
+  .dossiers-empty__footer {
+    margin-top: 2.25rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .dossiers-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.62rem 1.25rem;
+    border: 1px solid var(--color-border-strong);
+    color: var(--color-heading);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: all var(--transition-fast);
+  }
+
+  .dossiers-btn:hover {
+    background-color: var(--color-heading);
+    color: var(--color-bg);
+  }
+
+  .dossiers-btn--primary {
+    background-color: var(--color-deep);
+    border-color: var(--color-deep);
+    color: var(--color-deep-text);
+  }
+
+  .dossiers-btn--primary:hover {
+    background-color: var(--color-brand);
+    border-color: var(--color-brand);
+    color: var(--color-bg);
+  }
+
+  @media (max-width: 960px) {
+    .dossiers-head__main,
+    .dossier-feature-card,
+    .dossiers-empty__banner,
+    .dossiers-mid-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dossiers-methodology__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dossier-archive-row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.9rem;
+    }
+
+    .dossier-archive-row__action {
+      align-items: flex-start;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .dossiers-head__eyebrow {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+    }
+
+    .dossiers-methodology__grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .dossiers-preview-notice {
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+  }
+</style>
