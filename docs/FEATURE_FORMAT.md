@@ -10,10 +10,12 @@
 
 为避免跨团队协作产生误解，本文档严格区分以下两部分：
 
-1. **已由本次前端代码实现并验证的公开数据契约（本规范第 1–16 节、第 18 节）**：
-   - 目录组织结构、Zod Schema 校验（`src/utils/feature-schema.ts`）、静态加载与安全门控（`src/utils/features.ts`）、页面渲染与渐进式展示、首页自动选择与回退、普通文章反向关联、异常与未审核数据容错，均已在当前仓库中实际实现并通过构建与浏览器回归验证。
+1. **已由前端代码实现并验证的公开数据契约与首批正式专题（本规范第 1–16 节、第 18 节）**：
+   - 目录组织结构、Zod Schema 校验（`src/utils/feature-schema.ts`）、静态加载与安全门控（`src/utils/features.ts`）、页面渲染与渐进式展示、首页自动选择与策展对接、普通文章反向关联、站内搜索索引（`/search-index.json`）与正式站点地图（`/sitemap.xml`）收录、以及异常与未审核数据容错，均已在当前仓库实现并通过构建与浏览器回归验证；
+   - 当前正式公开目录 `src/content/features/` 已上线**首批两个正式活跃专题**（`ai-reshaping-scientific-computing` 与 `supercomputing-centers-to-ai-infrastructure`，均处于 `publicStatus: "active"`、`published: true`、`visibility: "public"`，具备初始化基线、核心问题、初始观点 `v0-preliminary`、原始证据与前期背景文章关联，暂无后续每日研究记录与结题报告）；
+   - 本地候选专题隔离机制（`src/content/_features-preview/` + `CHAOZHI_FEATURE_PREVIEW=1` → `dist-preview/`）完整保留，供未来尚未正式立项的新候选专题做本地视觉预览，绝不进入默认生产构建 `dist/`。
 2. **尚待后续 Publisher 与 Bot 团队讨论确认的内部机制（第 17 节中明确标注为「待后续实现」）**：
-   - 管理员专题管理 UI、Publisher 后端数据库表结构与迁移、Bot 定时扫描与任务认领协议、初始化/研究记录/结题报告的审核工作流、自动导出至 GitHub 仓库的同步脚本。上述能力**尚未开发**，本规范仅定义其最终向公开网站交付文件时必须遵守的公开数据出口格式。
+   - 管理员专题管理 UI、Publisher 后端数据库表结构与迁移、首批两个正式专题的幂等导入、Bot 定时扫描与任务认领协议、日常研究记录/观点迭代/结题报告的审核工作流、自动导出至 GitHub 仓库的同步脚本。上述能力**尚未开发**，本规范仅定义其最终向公开网站交付文件时必须遵守的公开数据出口格式。
 
 ---
 
@@ -162,7 +164,7 @@ relatedArticleId: "optional-article-slug"  # [可选] 若同步形成了正式�
 ```
 
 - 默认页面展示日期、标题与摘要，点击展开详细内容；超过 6 条记录时自动折叠早期条目并提供展开按钮，且支持 `#record-<id>` 稳定锚点直达（若目标记录在折叠区会自动展开并定位）。
-- **不进入**首页最新观察、普通文章列表、`/search-index.json` 或公众号发布链路。
+- **不进入**首页最新观察、普通文章列表、`/search-index.json`、`/sitemap.xml` 或公众号发布链路。
 
 ---
 
@@ -298,7 +300,7 @@ futureDirections:                          # [可选] 未来值得继续关注�
 - 公开仓库 `src/content/features/` **只允许存放经人工/管理员审核批准公开的快照文件**。
 - **严禁写入本仓库的内容**：原始检索日志、Bot 私有思考/草稿笔记、未审核的研究结论或观点、后台任务调度状态、数据库文件、API 密钥、管理员身份与审核评语。
 - 静态网站中的隐藏 DOM 或未链接 URL 不构成访问控制；因此安全过滤在构建加载阶段执行，未审核内容**根本不会生成任何 HTML 或 JSON 文件**。
-- 本地候选预览数据存放在被 `.gitignore` 忽略的 `src/content/_features-preview/`，并输出到独立的 `dist-preview/`，与正式生产 `dist/` 及 `dist/search-index.json` 物理隔离。
+- 本地候选预览数据存放在被 `.gitignore` 忽略的 `src/content/_features-preview/`，并输出到独立的 `dist-preview/`，与正式生产 `dist/`、`dist/search-index.json` 及 `dist/sitemap.xml` 物理隔离。默认生产构建正常包含 `src/content/features/` 中的正式公开专题（当前为首批 2 个），同时严格排除所有候选预览与测试数据。
 
 ---
 

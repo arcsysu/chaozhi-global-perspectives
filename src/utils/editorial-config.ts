@@ -6,7 +6,10 @@
  *
  * 三大策展栏目完全独立运作：
  * 1. coverStory（封面故事）：auto（最新正式发布文章）| manual（人工固定指定，新文章发布不自动覆盖）
- * 2. editorsPicks（编辑精选，4 条）：auto（Bot 策展列表，空时临时兼容回退）| manual（人工顺序指定，绝不按日期重排）
+ * 2. editorsPicks（编辑精选，上限 4 条）：
+ *    - manual：严格按管理员指定的有效文章及顺序展示，不强制补齐至 4 条；
+ *    - auto + 已完成策展（articleIds 非空，或显式 curated: true）：严格按有效列表展示，不强制补齐至 4 条；
+ *    - auto + 尚未初始化自动策展（articleIds 为空且 curated 未设为 true）：保留初次上线临时兼容回退（compat-fallback）。
  * 3. featuredTopic（首页重点专题）：auto（沿用 T1 优先级自动回退）| manual（人工指定有效公开专题）
  *
  * 严格区分「配置结构错误」与「普通引用失效」：
@@ -50,6 +53,14 @@ export const editorialConfigSchema = z.object({
     .object({
       mode: curationModeSchema.default('auto'),
       articleIds: z.array(z.string().min(1)).default([]),
+      /**
+       * 可选向后兼容字段，用于明确区分「auto 模式下尚未初始化自动策展」与
+       * 「Bot 已完成策展但有效列表为空（curated: true, articleIds: []）」：
+       * - mode="manual" 始终视为已完成人工策展，绝不用未策展文章补齐；
+       * - mode="auto" 且 articleIds 非空，或 curated===true 时视为已完成自动策展，绝不补齐至 4 篇；
+       * - mode="auto" 且 articleIds 为空且 curated!==true 时，视为尚未初始化自动策展，启用临时兼容回退。
+       */
+      curated: z.boolean().optional(),
     })
     .default({ mode: 'auto', articleIds: [] }),
   featuredTopic: z
@@ -183,16 +194,26 @@ export async function resolveHomepageCuration(
       `FIG. 01 — ${getArticleRubric(coverStory.tags)} · 前沿计算与科学观察`)
     : '';
 
-  // ── 2. 编辑精选（Editors' Picks，严格保序，绝不按日期重排） ──
+  // ── 2. 编辑精选（Editors' Picks，上限 4 篇，严格保序，绝不按日期重排） ──
+  // 语义边界：
+  // - 人工指定模式（manual）：严格按管理员指定的有效文章及顺序展示，绝不使用未策展最新文章补齐；
+  // - 自动模式且已完成策展（curated === true 或 articleIds.length > 0 且 curated !== false）：
+  //   严格按 Bot 提供的有效列表展示（0–4 篇），跳过失效/与封面重复项，绝不强行补齐至 4 篇；
+  // - 自动模式且尚未初始化自动策展（articleIds 为空且 curated !== true）：
+  //   保留初次上线临时兼容回退（compat-fallback），避免自动策展尚未接入前首屏空缺。
   const picks: MergedArticleMeta[] = [];
   const usedIds = new Set<string>(coverStory ? [coverStory.id] : []);
   let picksSource: ResolvedHomepageCuration['picksSource'] = 'compat-fallback';
 
   const configuredPickIds = config.editorsPicks.articleIds ?? [];
-  const hasConfiguredPicks = configuredPickIds.length > 0;
+  const isManualPicks = config.editorsPicks.mode === 'manual';
+  const isAutoCurated =
+    config.editorsPicks.mode === 'auto' &&
+    (config.editorsPicks.curated === true ||
+      (configuredPickIds.length > 0 && config.editorsPicks.curated !== false));
 
-  if (config.editorsPicks.mode === 'manual' || hasConfiguredPicks) {
-    picksSource = config.editorsPicks.mode === 'manual' ? 'manual' : 'auto-curated';
+  if (isManualPicks || isAutoCurated) {
+    picksSource = isManualPicks ? 'manual' : 'auto-curated';
     const seenConfig = new Set<string>();
 
     for (const rawId of configuredPickIds) {
@@ -227,20 +248,14 @@ export async function resolveHomepageCuration(
       usedIds.add(found.id);
     }
 
-    if (picks.length === 0) {
+    if (picks.length === 0 && configuredPickIds.length > 0) {
       diagnostics.push(
-        `[editorial-config][REF] 编辑精选有效引用数为 0，已启用临时兼容回退`,
-      );
-      picksSource = 'compat-fallback';
-    } else if (picks.length < EDITORIAL_PICKS_LIMIT) {
-      diagnostics.push(
-        `[editorial-config][REF] 编辑精选有效引用不足 ${EDITORIAL_PICKS_LIMIT} 条（当前 ${picks.length} 条），已按兼容策略补齐剩余展示位`,
+        `[editorial-config][REF] 编辑精选正式策展列表中无可用有效条目（均失效或与封面故事重复），按规范不自动补齐未策展文章`,
       );
     }
-  }
-
-  // 临时兼容回退 / 不足 4 条时补齐（优先历史推荐 ID，再按最新未重复文章补齐）
-  if (picks.length < EDITORIAL_PICKS_LIMIT) {
+  } else {
+    // 仅限「auto 模式且尚未初始化自动策展」时启用临时兼容回退（最多 4 篇）
+    picksSource = 'compat-fallback';
     for (const fallbackId of EDITORS_PICKS_PREFERRED_IDS) {
       if (picks.length >= EDITORIAL_PICKS_LIMIT) break;
       const found = byId.get(fallbackId);

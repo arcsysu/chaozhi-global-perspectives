@@ -480,7 +480,9 @@ const featuresIndexHref = withBase('/features/');
 
               <div class="baseline-box__banner">
                 <span>
-                  研究基线记录专题启动或候选立项时的已知事实、已有案例与初始判断边界；随新证据演进的观点将在「当前研究观点」中独立更新。
+                  {feature.isCandidatePreview
+                    ? '研究基线记录候选立项时的已知事实、已有案例与初始判断边界；随新证据演进的观点将在「初步研究观点」中独立更新。'
+                    : '研究基线记录专题启动时的已知事实、已有案例与初始判断边界；随新证据演进的观点将在「当前研究观点」中独立更新。'}
                 </span>
                 {!hasCurrentPerspective && (
                   <span class="dos-mono">当前尚处于研究基线阶段</span>

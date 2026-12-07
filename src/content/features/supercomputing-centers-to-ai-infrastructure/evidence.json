@@ -1,0 +1,112 @@
+[
+  {
+    "id": "ev-alcf-inference-2026",
+    "title": "New systems boost capabilities of the ALCF Inference Service (Tara, Minerva & Metis)",
+    "source": "阿贡领导计算设施 ALCF（美国能源部）",
+    "date": "2026-11-04",
+    "url": "https://www.alcf.anl.gov/news/new-systems-boost-capabilities-alcf-inference-service",
+    "category": "announcement",
+    "stance": "supporting",
+    "relationNote": "直接记录国家级超算中心建设多架构常在线推理服务（GH200/B200/SambaNova）、本地托管 50+ 模型并连接智能体与自主实验设施的一手事实。",
+    "published": true
+  },
+  {
+    "id": "ev-ornl-lux-2026",
+    "title": "Lux SI+HPC supercomputer debuts in the Top500, advances Genesis Mission goals",
+    "source": "美国橡树岭国家实验室 ORNL（另核对 TOP500 #180496 与 OLCF 系统说明页）",
+    "date": "2026-11-16",
+    "url": "https://www.ornl.gov/news/lux-sihpc-supercomputer-debuts-in-the-top500-advances-genesis-mission-goals/",
+    "category": "announcement",
+    "stance": "supporting",
+    "relationNote": "美国能源部创世纪计划首个重大新增系统官方公告，明确提出 SI+HPC 统一调度（Slurm + Kubernetes）定位，并披露约 50/50 公私合作机时分配模式。",
+    "published": true
+  },
+  {
+    "id": "ev-nersc-doudna-2026",
+    "title": "UC Berkeley, Berkeley Lab collaboration with Schmidt Science Computing Network will Provide High Performance Computing for Cutting-Edge Research",
+    "source": "国家能源研究科学计算中心 NERSC",
+    "date": "2026-11-16",
+    "url": "https://www.nersc.gov/news-and-events/news/uc-berkeley-berkeley-lab-collaboration-with-schmidt-science-computing-network-will-provide-high-performance-computing-for-cutting-edge-research",
+    "category": "announcement",
+    "stance": "supporting",
+    "relationNote": "体现国家超算中心、研究型大学与慈善科研计算网络联合建设科学 AI 平台的新模式（Doudna 计划 2027 部署、2028 向用户开放）。",
+    "published": true
+  },
+  {
+    "id": "ev-tacc-sagebrush-2026",
+    "title": "TACC Launches Sagebrush, An Always-On AI Inference Service for the Nation’s Open Science Community",
+    "source": "得克萨斯高级计算中心 TACC",
+    "date": "2026-11-18",
+    "url": "https://tacc.utexas.edu/news/latest-news/2026/11/18/tacc-launches-sagebrush-an-always-on-ai-inference-service-for-the-nations-open-science-community/",
+    "category": "announcement",
+    "stance": "supporting",
+    "relationNote": "直接体现学术超算中心拓展常在线 AI 推理、OpenAI 兼容 API、托管 RAG 与领域智能体服务层的规划与早期建设。",
+    "published": true
+  },
+  {
+    "id": "ev-nsf-award-2537075-sagebrush",
+    "title": "NSF Award #2537075: Category II: Sagebrush - An AI Inference Resource for ACCESS, NAIRR, and the Nation",
+    "source": "美国国家科学基金会 NSF 官方资助数据库",
+    "date": "2026-09-15",
+    "url": "https://www.nsf.gov/awardsearch/showAward?AWD_ID=2537075",
+    "category": "documentation",
+    "stance": "contested",
+    "relationNote": "官方资助核查记录：核实 Sagebrush 资助额为 4,999,956 美元、合作协议期为 2026-09-15 至 2028-08-31，提示其与新闻稿「两年试验+三年生产」五年愿景之间存在后续续约不确定性。",
+    "published": true
+  },
+  {
+    "id": "ev-riken-rikyu-2026",
+    "title": "The AI for Science Development Supercomputer “RIKYU” Is in Production Operation",
+    "source": "理化学研究所计算科学研究中心 R-CCS（另核对 RIKYU User Guide）",
+    "date": "2026-11-13",
+    "url": "https://www.r-ccs.riken.jp/en/outreach/topics/20261113-1/index.html",
+    "category": "announcement",
+    "stance": "supporting",
+    "relationNote": "记录日本专门建设 AI for Science 开发超算（10 月 14 日投产）并面向入选课题与合作者实行外部按时计费（300 日元/GPU 小时，不含税）的实践路径。",
+    "published": true
+  },
+  {
+    "id": "ev-tacc-horizon-2026",
+    "title": "Horizon Opens to Early Users: America’s Most Powerful Academic Supercomputer Begins Serving Science",
+    "source": "得克萨斯高级计算中心 TACC",
+    "date": "2026-11-17",
+    "url": "https://tacc.utexas.edu/news/latest-news/2026/11/17/horizon-opens-to-early-users-americas-most-powerful-academic-supercomputer-begins-serving-science/",
+    "category": "announcement",
+    "stance": "contextual",
+    "relationNote": "NSF 领导级计算设施核心主集群进展（首阶段 4,000 GPU、132 PFlop/s，2027 年初加装 CPU），与 Sagebrush 形成「主力超算 + 常在线推理」的对照观察对象。",
+    "published": true
+  },
+  {
+    "id": "ev-amd-hpc-assistant-2026",
+    "title": "AMD Brings Agentic AI to Supercomputing with Open-Source AMD HPC Assistant, Debuting on LUMI and Frontier",
+    "source": "AMD / CSC LUMI（另核对 AMD 官方产品页注意事项）",
+    "date": "2026-11-16",
+    "url": "https://www.amd.com/en/blogs/2026/amd-brings-agentic-ai-to-supercomputing-with-open-source-amd-hpc.html",
+    "category": "documentation",
+    "stance": "counter",
+    "relationNote": "同时呈现机遇与现实局限：展示超算文档、调度与能耗分析接入 AI 助手的早期实践，但官方产品页明确标出目前仅支持 LUMI、安全防破坏约束仅为提示级而非硬性边界、知识库为配置时快照。",
+    "published": true
+  },
+  {
+    "id": "ev-nvidia-nemotron-science-2026",
+    "title": "NVIDIA Introduces Nemotron for Science to Accelerate Discoveries With Agents",
+    "source": "NVIDIA Newsroom",
+    "date": "2026-11-16",
+    "url": "https://nvidianews.nvidia.com/news/nvidia-introduces-nemotron-for-science-to-accelerate-discoveries-with-agents",
+    "category": "announcement",
+    "stance": "contextual",
+    "relationNote": "厂商发布公告，记录 Argonne、Jülich 与 RIKEN（RiVault）等超算机构探索引入开放科学智能体模型与推理工具链的动向；所附基准多来自厂商及合作方通报，需独立评测复核。",
+    "published": true
+  },
+  {
+    "id": "ev-top500-nov2026-turnover",
+    "title": "TOP500 Leadership Holds Steady as New System Turnover Falls to a Historic Low",
+    "source": "TOP500 官方统计解读（第 68 期）",
+    "date": "2026-11-16",
+    "url": "https://www.top500.org/news/top500-leadership-holds-steady-new-system-turnover-falls-historic-low/",
+    "category": "technical-report",
+    "stance": "contextual",
+    "relationNote": "行业级宏观统计证据：第 68 期榜单仅新增 27 台系统创历史新低，TOP500 指出大量新增先进算力正转向「AI 工厂」集群而非替换传统顶级科学超算，从宏观层面印证超算基础设施重心迁移。",
+    "published": true
+  }
+]

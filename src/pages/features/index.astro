@@ -26,7 +26,8 @@ const previewMode = isFeaturePreviewMode();
 const hasAnyFeatures = features.length > 0;
 const showScalabilityFilter = features.length > 8;
 
-const primaryActiveGroup = [...grouped.active, ...grouped.candidates];
+const activeGroup = grouped.active;
+const candidateGroup = grouped.candidates;
 
 function featureHref(slug: string): string {
   return withBase(`/features/${encodeURIComponent(slug)}/`);
@@ -155,26 +156,22 @@ function featureHref(slug: string): string {
     ) : (
       <div class="dossiers-sections">
         {/* ════════════════════════════════════════════════════════════════
-            1. 正在研究的专题（及本地预览模式下的候选研究方向）
+            1. 正在研究的正式专题
             ════════════════════════════════════════════════════════════════ */}
-        {primaryActiveGroup.length > 0 && (
+        {activeGroup.length > 0 && (
           <section class="dossiers-group" aria-labelledby="group-active-heading">
             <div class="dossiers-group__head">
               <div class="dossiers-group__titles">
-                <h2 id="group-active-heading" class="dossiers-group__zh">
-                  {grouped.active.length > 0 ? '正在研究' : '候选研究方向'}
-                </h2>
-                <span class="dossiers-group__en">
-                  {grouped.active.length > 0 ? 'Active Research Dossiers' : 'Candidate Research Directions · Local Preview'}
-                </span>
+                <h2 id="group-active-heading" class="dossiers-group__zh">正在研究</h2>
+                <span class="dossiers-group__en">Active Research Dossiers</span>
               </div>
               <span class="dossiers-group__count">
-                {String(primaryActiveGroup.length).padStart(2, '0')} DOSSIER{primaryActiveGroup.length > 1 ? 'S' : ''}
+                {String(activeGroup.length).padStart(2, '0')} DOSSIER{activeGroup.length > 1 ? 'S' : ''}
               </span>
             </div>
 
             <div class="dossiers-featured-list">
-              {primaryActiveGroup.map((feature, index) => (
+              {activeGroup.map((feature, index) => (
                 <article
                   class="dossier-feature-card"
                   data-dossier-card
@@ -233,11 +230,11 @@ function featureHref(slug: string): string {
                     <div class="dossier-feature-card__foot">
                       <dl class="dossier-feature-card__dates">
                         <div>
-                          <dt>{feature.isCandidatePreview ? '筹备日期' : '开始研究'}</dt>
+                          <dt>开始研究</dt>
                           <dd>{formatMonoDate(feature.startedAt)}</dd>
                         </div>
                         <div>
-                          <dt>{feature.isCandidatePreview ? '最近整理' : '最近公开更新'}</dt>
+                          <dt>最近公开更新</dt>
                           <dd>{formatMonoDate(feature.lastPublicUpdateAt)}</dd>
                         </div>
                         {(feature.records.length > 0 || feature.allRelatedArticles.length > 0) && (
@@ -258,6 +255,93 @@ function featureHref(slug: string): string {
 
                       <a href={featureHref(feature.slug)} class="dossier-feature-card__cta">
                         <span>进入专题档案</span>
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ════════════════════════════════════════════════════════════════
+            1B. 本地候选研究方向（仅 CHAOZHI_FEATURE_PREVIEW=1 下显示，与正式专题清晰隔离）
+            ════════════════════════════════════════════════════════════════ */}
+        {candidateGroup.length > 0 && (
+          <section class="dossiers-group" aria-labelledby="group-candidate-heading">
+            <div class="dossiers-group__head">
+              <div class="dossiers-group__titles">
+                <h2 id="group-candidate-heading" class="dossiers-group__zh">候选研究方向（本地预览）</h2>
+                <span class="dossiers-group__en">Candidate Research Directions · Local Preview</span>
+              </div>
+              <span class="dossiers-group__count">
+                {String(candidateGroup.length).padStart(2, '0')} PREVIEW
+              </span>
+            </div>
+
+            <div class="dossiers-featured-list">
+              {candidateGroup.map((feature, index) => (
+                <article
+                  class="dossier-feature-card"
+                  data-dossier-card
+                  data-status-group="active"
+                  data-search-text={`${feature.title} ${feature.titleEn ?? ''} ${feature.summary} ${feature.manifest.domainTags.join(' ')}`.toLowerCase()}
+                >
+                  <a
+                    href={featureHref(feature.slug)}
+                    class="dossier-feature-card__media"
+                    aria-label={feature.title}
+                  >
+                    {feature.coverImage ? (
+                      <img
+                        src={feature.coverImage}
+                        alt={feature.coverCaption || feature.title}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <FeatureCoverFallback
+                        code={`PREVIEW ${String(index + 1).padStart(2, '0')}`}
+                        label={feature.title}
+                        titleEn={feature.titleEn}
+                        aspect="wide"
+                      />
+                    )}
+                  </a>
+
+                  <div class="dossier-feature-card__body">
+                    <div class="dossier-feature-card__meta-top">
+                      <span class="dossier-feature-card__num">
+                        PREVIEW {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <FeatureStatusBadge status={feature.publicStatus} surface="light" />
+                    </div>
+
+                    {feature.titleEn && (
+                      <p class="dossier-feature-card__en">{feature.titleEn}</p>
+                    )}
+
+                    <h3 class="dossier-feature-card__title">
+                      <a href={featureHref(feature.slug)}>{feature.title}</a>
+                    </h3>
+
+                    <p class="dossier-feature-card__summary">{feature.summary}</p>
+
+                    <div class="dossier-feature-card__foot">
+                      <dl class="dossier-feature-card__dates">
+                        <div>
+                          <dt>筹备日期</dt>
+                          <dd>{formatMonoDate(feature.startedAt)}</dd>
+                        </div>
+                        <div>
+                          <dt>最近整理</dt>
+                          <dd>{formatMonoDate(feature.lastPublicUpdateAt)}</dd>
+                        </div>
+                      </dl>
+
+                      <a href={featureHref(feature.slug)} class="dossier-feature-card__cta">
+                        <span>查看候选预览</span>
                         <span aria-hidden="true">→</span>
                       </a>
                     </div>

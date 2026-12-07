@@ -25,7 +25,8 @@ src/data/editorial.json
 | `coverStory.mode` | `"auto"` \| `"manual"` | 否 | `"auto"` | 封面故事维护模式 |
 | `coverStory.articleId` | `string \| null` | 否 | `null` | `mode="manual"` 时指定的已发布文章稳定 `id`（即 `src/content/articles/<id>/` 目录名） |
 | `editorsPicks.mode` | `"auto"` \| `"manual"` | 否 | `"auto"` | 编辑精选维护模式 |
-| `editorsPicks.articleIds` | `string[]` | 否 | `[]` | 编辑精选文章稳定 `id` 有序数组（最多展示 **4** 篇，严格按数组顺序渲染） |
+| `editorsPicks.articleIds` | `string[]` | 否 | `[]` | 编辑精选文章稳定 `id` 有序数组（最多展示 **4** 篇，上限而非强制补齐数量，严格按数组顺序渲染） |
+| `editorsPicks.curated` | `boolean` | 否 | — | 可选向后兼容标记，用于区分 `mode="auto"` 下「尚未初始化自动策展（未设置或 `false` 且 `articleIds=[]`）」与「Bot 已完成策展但有效列表为空（`curated: true, articleIds: []`）」 |
 | `featuredTopic.mode` | `"auto"` \| `"manual"` | 否 | `"auto"` | 首页重点专题维护模式 |
 | `featuredTopic.topicId` | `string \| null` | 否 | `null` | `mode="manual"` 时指定的已公开专题稳定 `id` 或 `slug` |
 
@@ -43,21 +44,24 @@ src/data/editorial.json
 - **`mode: "manual"`**：固定展示 `coverStory.articleId` 指定的已发布文章。**只要人工模式持续有效，即使后续有新文章发布，封面故事也不会被自动替换。** 管理员取消人工指定（改回 `"mode": "auto"`）后恢复自动展示最新文章。
 - **引用失效回退**：若 `articleId` 为 `null`、不存在、处于草稿状态或已撤回，前端输出 `[editorial-config][REF]` 警告日志并安全回退至自动模式（最新正式文章），绝不崩溃。
 
-### 2.2 编辑精选（`editorsPicks`，固定上限 4 篇）
+### 2.2 编辑精选（`editorsPicks`，展示上限 4 篇，不强制补齐）
 
-结合 V4 首页右侧 `01`–`04` 编号式编辑精选版式，上限为 **`EDITORIAL_PICKS_LIMIT = 4`** 篇：
+结合 V4 首页右侧 `01`–`04` 编号式编辑精选版式，**`EDITORIAL_PICKS_LIMIT = 4` 是展示上限，而不是正式策展后必须补足的下限**：
 
-- **`mode: "manual"`**：管理员指定 `articleIds` 并控制排序。
-  - 前端**严格按照 `articleIds` 数组顺序展示，绝不按发布日期重新排序**；
+- **`mode: "manual"`（管理员人工指定）**：
+  - 前端**严格尊重管理员指定的有效文章及 `articleIds` 数组顺序，绝不按发布日期重新排序**；
+  - 重复项、与当前 `coverStory` 重复项、不存在或未发布项均安全跳过并记录 `[editorial-config][REF]` 诊断；
+  - **绝不使用未经策展的普通最新文章补齐至 4 篇**（若有效文章为 1–3 篇则按实际数量展示；若为 0 篇则展示克制的正式空态提示）；
   - 未来 Bot 在每日任务评估编辑精选时，**不得覆盖 `mode: "manual"` 的配置**。
-- **`mode: "auto"`**：
-  - 当未来 Bot 在每日任务后写入策展 `articleIds`（非空数组）时，前端按数组顺序展示（Bot 无需每天强制更换）；
-  - 当 `articleIds` 为空数组 `[]`（例如系统上线初期 Bot 尚未执行精选策展）时，前端启用**临时兼容回退策略**（优先参考既有兼容列表，再按最新文章补足至 4 篇），并在内部解析结果标记为 `picksSource: "compat-fallback"`，不将其伪装为 Bot 策展结果。
-- **去重与数量边界处理**：
-  - 重复出现的 `articleId` 自动去重（保留首次出现位置）并输出诊断日志；
-  - 若某条精选与当前 `coverStory` 为同一篇文章，自动跳过该条并在首屏避免重复展示；
-  - 超过 4 条的有效引用自动截断为前 4 条并记录诊断；
-  - 有效引用不足 4 条时按兼容策略补齐剩余展示位，确保首屏右侧视觉完整。
+- **`mode: "auto"`（Bot 自动策展，严格区分「未初始化」与「已完成策展」）**：
+  - **已完成自动策展（`articleIds` 非空且 `curated !== false`，或显式 `curated: true`）**：视为 Bot 已给出正式精选结果（`picksSource: "auto-curated"`）。前端按数组顺序过滤有效项（上限 4 篇），跳过重复、与封面故事重合或已撤回条目，**绝不偷偷用未经策展的普通最新文章补齐至 4 篇**；当 Bot 经评估认为本期无合适精选时，可写入 `{ "mode": "auto", "curated": true, "articleIds": [] }` 明确表达「已策展但为空」。
+  - **尚未初始化自动策展（`articleIds` 为 `[]` 且 `curated !== true`）**：例如系统初次上线、Bot 自动策展尚未开发接入前，或配置文件结构损坏触发整体回退时，保留临时兼容回退（`picksSource: "compat-fallback"`，参考既有兼容列表与最新文章填充最多 4 篇），避免上线初期首屏右侧空白。
+- **数量不足 4 篇时的排版与留白**：
+  - 有效精选为 4 篇时，右侧 4 条均分首屏高度与左侧封面故事对齐；
+  - 有效精选为 1–3 篇时，前端取消纵向强制等分拉伸，保持舒适的阅读间距，并在底部呈现克制的索引栏尾（`SELECTED 0X / MAX 04` 及快捷导航入口），避免出现不协调的大片空洞；
+  - 有效精选为 0 篇时，渲染克制的出版物空态说明卡并引导至「最新观察」与「深度专题」。
+
+> **新增 `editorsPicks.curated` 字段的向后兼容说明**：既有不包含 `curated` 字段的 `schemaVersion: 1` 配置 100% 兼容——`articleIds` 非空时自动识别为已策展，`articleIds` 为空且未设 `curated` 时自动识别为未初始化兼容回退；仅当 Bot 需在 `auto` 模式下显式表达「已完成评估且刻意保留空精选列表」时才需写入 `"curated": true`。
 
 ### 2.3 首页重点专题（`featuredTopic`）
 
@@ -113,24 +117,23 @@ src/data/editorial.json
 }
 ```
 
-### 5.2 独立混合模式示例（封面人工固定 + 精选自动 + 专题人工指定）
+### 5.2 独立混合模式示例（封面人工固定 + 精选自动且不足 4 篇不补齐 + 专题人工指定）
 
 ```json
 {
   "schemaVersion": 1,
   "version": 4,
-  "updatedAt": "2026-12-07T21:00:00+08:00",
+  "updatedAt": "2026-12-07T23:00:00+08:00",
   "coverStory": {
     "mode": "manual",
     "articleId": "ncar-derecho-muram-sunspot-collision-flares"
   },
   "editorsPicks": {
     "mode": "auto",
+    "curated": true,
     "articleIds": [
       "alcf-tara-minerva-inference-service",
-      "eth-exclaim-icon-alps-production",
-      "el-capitan-elmerfold-protein-structures",
-      "gemini-agents-verified-quantum-algorithms"
+      "eth-exclaim-icon-alps-production"
     ]
   },
   "featuredTopic": {

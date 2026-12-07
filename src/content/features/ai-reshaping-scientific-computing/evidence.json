@@ -1,0 +1,101 @@
+[
+  {
+    "id": "ev-pheasant-utokyo-2026",
+    "title": "Architecture-Agnostic Exascale Star-by-Star Simulation of Our Galaxy (PHEASANT) / UTokyo Press Release",
+    "source": "SC '26 (doi:10.1109/SC51908.2026.00007) · 东京大学 / 理化学研究所 RIKEN（SC26 戈登贝尔奖入围）",
+    "date": "2026-11-18",
+    "url": "https://sc26.supercomputing.org/proceedings/papers/paper_pages/gb101.html",
+    "category": "paper",
+    "stance": "supporting",
+    "relationNote": "SC26 同行评审论文（另见东京大学 11 月 19 日官方说明，按单一成果计），展示 AI 代理模型嵌入百亿亿次物理模拟以突破超新星反馈短时间步长瓶颈的一手案例。",
+    "published": true
+  },
+  {
+    "id": "ev-elmerfold-llnl-2026",
+    "title": "LLNL team accelerates protein-structure prediction on El Capitan with ElMerFold collaboration",
+    "source": "劳伦斯利弗莫尔国家实验室 LLNL（SC26 戈登贝尔奖入围工作）",
+    "date": "2026-11-17",
+    "url": "https://www.llnl.gov/article/55276/llnl-team-accelerates-protein-structure-prediction-el-capitan-elmerfold-collaboration",
+    "category": "announcement",
+    "stance": "supporting",
+    "relationNote": "反映百亿亿次超算与蒸馏工作流结合实现 4,100 万级蛋白质合成训练结构批量生成的工程尺度数据，并披露合成数据生成成本有时可超过模型训练本体。",
+    "published": true
+  },
+  {
+    "id": "ev-dyntrap-acsnano-2026",
+    "title": "Machine-Learning Dynamics of Redox-Active Materials: Polaron Diffusion on the TiO2(110) Surface",
+    "source": "ACS Nano 2026, 20(46), 31625–31633 (TU Wien / 维也纳大学 / 昆士兰大学等)",
+    "date": "2026-11-09",
+    "url": "https://doi.org/10.1021/acsnano.6c13435",
+    "category": "paper",
+    "stance": "supporting",
+    "relationNote": "同行评审期刊论文，以 VASP DFT-MD（25 ps）为训练基准，将小极化子跳跃模拟从传统 DFT-MD 的数十皮秒拓展至 1 纳秒，同时讨论了模型重训与跨配位环境迁移边界。",
+    "published": true
+  },
+  {
+    "id": "ev-gordon-bell-femoco-2026",
+    "title": "Closing the FeMo-Cofactor “Quantum-Advantage” Gap with Exascale Supercomputers",
+    "source": "SC '26 · 2026 ACM 戈登贝尔奖获奖论文（中国科学技术大学等十人团队）",
+    "date": "2026-11-19",
+    "url": "https://sc26.supercomputing.org/proceedings/papers/paper_pages/gb103.html",
+    "category": "paper",
+    "stance": "counter",
+    "relationNote": "对照证据：在 LineShine 与 CNIS 百亿亿次超算上通过经典精确量子化学计算 105 分钟求解 FeMoco CAS(113e, 76o) 活性空间，说明非 AI 高精度第一性原理求解仍在持续突破经典计算边界。",
+    "published": true
+  },
+  {
+    "id": "ev-gordon-bell-storm-2026",
+    "title": "Global Attention with Linear Complexity for Exascale Generative Data Assimilation in Earth System Prediction (STORM)",
+    "source": "SC '26 · 2026 ACM 戈登贝尔气候建模奖获奖论文（ORNL 牵头 13 人国际团队）",
+    "date": "2026-11-19",
+    "url": "https://sc26.supercomputing.org/proceedings/papers/paper_pages/gbv102.html",
+    "category": "paper",
+    "stance": "supporting",
+    "relationNote": "同行评审获奖论文，展示在 Frontier（74,400 GPU）上用扩散模型与线性复杂度时空 Transformer 将传统两阶段气候数据同化改写为一步法后验抽样的工作流重构案例。",
+    "published": true
+  },
+  {
+    "id": "ev-deepmind-quantum-arxiv-2026",
+    "title": "Discovering formally verified quantum programs with AI (arXiv:2611.09822)",
+    "source": "Google DeepMind & Google Quantum AI（arXiv 预印本）",
+    "date": "2026-11-16",
+    "url": "https://arxiv.org/abs/2611.09822",
+    "category": "paper",
+    "stance": "contextual",
+    "relationNote": "预印本（尚未完成期刊同行评审）：展示智能体 + Lean 形式验证及独立规格比对器在量子算法时空代价优化上的潜力，同时作者明确提示完整科学模拟仍超出第一代容错量子硬件能力。",
+    "published": true
+  },
+  {
+    "id": "ev-kyoto-dem-mcp-arxiv-2026",
+    "title": "Connecting AI Agents to Live Discrete Element Simulations via the Model Context Protocol (arXiv:2611.33926)",
+    "source": "京都大学工学研究科 / 防灾研究所（arXiv 预印本）",
+    "date": "2026-11-25",
+    "url": "https://arxiv.org/abs/2611.33926",
+    "category": "paper",
+    "stance": "supporting",
+    "relationNote": "预印本（投稿 Elsevier 审阅中）：提供智能体通过 MCP 接入运行中 PFC/YADE 离散元模拟及 YADE 上 21 次对照标定实验的开源实证，同时作者注明仅覆盖三个标量且未与人工标定对比。",
+    "published": true
+  },
+  {
+    "id": "ev-eth-exclaim-gmd-2026",
+    "title": "Toward exascale climate modelling: a Python DSL approach to ICON's dynamical core (icon-exclaim v0.2.0)",
+    "source": "Geoscientific Model Development (ETH Zurich / C2SM / CSCS Alps)",
+    "date": "2026",
+    "url": "https://doi.org/10.5194/gmd-19-713-2026",
+    "category": "paper",
+    "stance": "counter",
+    "relationNote": "关键对照证据（另见 ETH Zurich 2026 年 11 月 5 日生产投运公告）：展示不依赖机器学习替代、仅通过 Python 领域专用语言（GT4Py）重构传统物理动力内核，即可在 Alps GPU 超算上提速最高约 30% 并完整保持物理守恒性。",
+    "published": true
+  },
+  {
+    "id": "ev-amazon-lila-2026",
+    "title": "Amazon launches Discovery Labs to find new materials faster",
+    "source": "Amazon / Lila Sciences（企业官方公告）",
+    "date": "2026-12-01",
+    "url": "https://www.aboutamazon.com/news/aws/amazon-discovery-labs-ai-robotics-materials-research",
+    "category": "announcement",
+    "stance": "contextual",
+    "relationNote": "产业界宣布拟投入最高 1 亿美元将云计算、AI 与机器人自主实验室结合用于材料发现的背景资料；目前为合作启动计划，尚无经同行评审的科研产出数据。",
+    "published": true
+  }
+]

@@ -41,8 +41,9 @@ export const COVER_STORY_FIG_CAPTIONS: Record<string, string> = {
 };
 
 /**
- * 编辑精选临时兼容回退 ID 列表（仅当 src/data/editorial.json 的 editorsPicks.articleIds 为空
- * 或有效条目不足 4 条时作为临时回退保障；正式精选由 editorial.json 驱动）
+ * 编辑精选临时兼容回退 ID 列表（仅当 src/data/editorial.json 的 editorsPicks 处于
+ * auto 模式且尚未初始化自动策展——即 articleIds 为空且 curated 未设为 true——时启用；
+ * 正式策展列表启用后不再以此列表补齐至 4 篇）
  */
 export const EDITORS_PICKS_PREFERRED_IDS = [
   'el-capitan-elmerfold-protein-structures',
