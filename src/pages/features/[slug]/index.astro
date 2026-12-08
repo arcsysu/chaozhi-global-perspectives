@@ -1034,6 +1034,34 @@ const featuresIndexHref = withBase('/features/');
     dossierTocCleanup?.();
     dossierTocCleanup = null;
 
+    // 0. 剥离专题正文段落首部可能存在的手工全角空格，统一由 CSS text-indent: 2em 自动空两格
+    const dossierBody = document.getElementById('dossier-body');
+    if (dossierBody && dossierBody.dataset.v4IndentNormalized !== 'true') {
+      dossierBody.dataset.v4IndentNormalized = 'true';
+      dossierBody.querySelectorAll<HTMLParagraphElement>('.article-prose > p').forEach((p) => {
+        let node: ChildNode | null = p.firstChild;
+        while (node) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            if (node.textContent) {
+              node.textContent = node.textContent.replace(/^[\u3000\s]+/, '');
+              if (node.textContent.length > 0) break;
+            }
+            node = node.nextSibling;
+          } else if (node.nodeType === Node.ELEMENT_NODE) {
+            const el = node as Element;
+            if (el.tagName === 'IMG') break;
+            node = el.firstChild;
+          } else {
+            break;
+          }
+        }
+        const plainText = (p.textContent || '').trim();
+        if (/^图\s*[：:]/.test(plainText)) {
+          p.classList.add('article-caption-p');
+        }
+      });
+    }
+
     // 1. 无漂移章节目录滚动高亮
     const tocLinks = Array.from(
       document.querySelectorAll<HTMLAnchorElement>('[data-dossier-toc]'),

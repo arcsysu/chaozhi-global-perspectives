@@ -424,6 +424,7 @@
   font-weight: 600;
   line-height: 1.72;
   color: var(--dos-ink);
+  text-indent: 2em;
 }
 
 .perspective-card__blocks {
@@ -688,6 +689,7 @@
   font-size: 0.9rem;
   line-height: 1.72;
   color: var(--color-text);
+  text-indent: 2em;
 }
 
 .record-entry__article-pill {
@@ -759,6 +761,10 @@
 .record-detail-block ul {
   margin: 0;
   color: var(--color-text);
+}
+
+.record-detail-block p {
+  text-indent: 2em;
 }
 
 .record-detail-block ul {
@@ -955,6 +961,7 @@
   font-size: 0.96rem;
   line-height: 1.68;
   color: var(--dos-ink);
+  text-indent: 2em;
 }
 
 .evolution-item__change {
@@ -1119,6 +1126,7 @@
   font-weight: 600;
   line-height: 1.72;
   color: var(--dos-ink);
+  text-indent: 2em;
 }
 
 .conclusion-linked-card {
