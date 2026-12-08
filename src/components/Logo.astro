@@ -2,7 +2,7 @@
 /**
  * 超智全球视野 · 项目标志组件 (Logo.astro)
  *
- * 使用正式网站项目标志 public/deep-purple.svg（1024×1024 透明背景流线环带矢量图）。
+ * 使用项目标志 public/original.svg（1024×1024 透明背景墨黑流线环带矢量图）。
  * 固定正方形占位尺寸避免加载前后布局抖动（CLS = 0）。
  */
 import { withBase } from '../utils/site';
@@ -14,7 +14,7 @@ interface Props {
 }
 
 const { size = 44, label = '超智全球视野标志', class: className } = Astro.props;
-const logoSrc = withBase('/deep-purple.svg');
+const logoSrc = withBase('/original.svg');
 ---
 
 <span
