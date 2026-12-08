@@ -7,6 +7,7 @@
  * - 站内栏目导航
  * - 零机构关联信息，不展示技术框架或部署平台信息
  */
+import Logo from './Logo.astro';
 import { site, navItems, withBase } from '../utils/site';
 
 const year = new Date().getFullYear();
@@ -20,8 +21,11 @@ const year = new Date().getFullYear();
       <!-- 左侧：独立品牌字标与理念 -->
       <div class="footer__brand">
         <a href={withBase('/')} class="footer__wordmark">
-          <span class="footer__zh">{site.name}</span>
-          <span class="footer__en">{site.nameEn}</span>
+          <Logo size={38} class="footer__logo" />
+          <span class="footer__wordmark-text">
+            <span class="footer__zh">{site.name}</span>
+            <span class="footer__en">{site.nameEn}</span>
+          </span>
         </a>
         <p class="footer__mission">
           聚焦高性能计算、人工智能与全球科学探索的交叉前沿，持续记录由算力与算法推动的科学发现。
@@ -95,10 +99,16 @@ const year = new Date().getFullYear();
 
   .footer__wordmark {
     display: inline-flex;
-    flex-direction: column;
-    gap: 0.25rem;
+    align-items: center;
+    gap: 0.65rem;
     text-decoration: none;
     color: var(--color-heading);
+  }
+
+  .footer__wordmark-text {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 0.2rem;
   }
 
   .footer__zh {

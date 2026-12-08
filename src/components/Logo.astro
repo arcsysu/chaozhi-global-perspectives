@@ -1,58 +1,54 @@
 ---
 /**
- * 独立极简品牌徽标 (Logo)
+ * 超智全球视野 · 项目标志组件 (Logo.astro)
  *
- * 与「超智全球视野 / Chaozhi Global Perspectives」字标相协调的几何刻标，
- * 不含任何外部机构视觉元素。
+ * 使用正式网站项目标志 public/deep-purple.svg（1024×1024 透明背景流线环带矢量图）。
+ * 固定正方形占位尺寸避免加载前后布局抖动（CLS = 0）。
  */
+import { withBase } from '../utils/site';
+
 interface Props {
   size?: number;
+  label?: string;
+  class?: string;
 }
 
-const { size = 28 } = Astro.props;
+const { size = 44, label = '超智全球视野标志', class: className } = Astro.props;
+const logoSrc = withBase('/deep-purple.svg');
 ---
 
-<svg
-  xmlns="http://www.w3.org/2000/svg"
-  width={size}
-  height={size}
-  viewBox="0 0 64 64"
-  class="brand-mark"
-  aria-hidden="true"
+<span
+  class:list={['site-logo', className]}
+  role="img"
+  aria-label={label}
+  style={`--logo-size: ${size}px;`}
 >
-  <rect width="64" height="64" fill="#182524"></rect>
-  <rect
-    x="4.5"
-    y="4.5"
-    width="55"
-    height="55"
-    fill="none"
-    stroke="#F7F6F2"
-    stroke-opacity="0.22"
-    stroke-width="1"
-  ></rect>
-  <path
-    d="M41.5 21.8C39.1 19.3 35.8 18 32.1 18C24.2 18 18.6 23.9 18.6 32C18.6 40.1 24.2 46 32.1 46C35.9 46 39.2 44.6 41.6 42.1"
-    fill="none"
-    stroke="#F7F6F2"
-    stroke-width="3.2"
-    stroke-linecap="square"
-  ></path>
-  <line
-    x1="14"
-    y1="32"
-    x2="22"
-    y2="32"
-    stroke="#F7F6F2"
-    stroke-opacity="0.35"
-    stroke-width="1"
-  ></line>
-  <rect x="42.5" y="29" width="6.5" height="6.5" fill="#B63A2B"></rect>
-</svg>
+  <img
+    class="site-logo__img"
+    src={logoSrc}
+    alt={label}
+    width="1024"
+    height="1024"
+    loading="eager"
+    decoding="async"
+    aria-hidden="true"
+  />
+</span>
 
 <style>
-  .brand-mark {
+  .site-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--logo-size);
+    height: var(--logo-size);
+    flex: 0 0 var(--logo-size);
+  }
+
+  .site-logo__img {
+    width: 100%;
+    height: 100%;
     display: block;
-    flex-shrink: 0;
+    object-fit: contain;
   }
 </style>

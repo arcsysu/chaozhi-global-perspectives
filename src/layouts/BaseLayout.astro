@@ -58,7 +58,9 @@ const resolvedOgImage = ogImage
 
     <link rel="canonical" href={canonical.href} />
     <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
-    <link rel="apple-touch-icon" href={withBase('/favicon.svg')} />
+    <link rel="icon" type="image/png" sizes="32x32" href={withBase('/favicon-32.png')} />
+    <link rel="icon" type="image/png" sizes="64x64" href={withBase('/favicon-64.png')} />
+    <link rel="apple-touch-icon" sizes="180x180" href={withBase('/favicon-180.png')} />
 
     <!-- 现代科学出版物字体体系：按需子集加载（Noto Serif SC 仅加载页面实际字形） -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />

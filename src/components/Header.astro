@@ -9,6 +9,7 @@
  *
  * 兼容 Astro ClientRouter + transition:persist，保留文章页统一返回导航与阅读栏协调机制。
  */
+import Logo from './Logo.astro';
 import SearchPanel from './SearchPanel.astro';
 import { site, navItems, withBase } from '../utils/site';
 import { getPublishedArticles } from '../utils/articles';
@@ -55,8 +56,11 @@ function isActive(item: (typeof navItems)[number]): boolean {
   <div class="masthead__brand-band">
     <div class="container masthead__brand-inner">
       <a href={withBase('/')} class="masthead__wordmark" aria-label={`${site.name} ${site.nameEn} 首页`}>
-        <span class="masthead__title-zh">{site.name}</span>
-        <span class="masthead__title-en">{site.nameEn}</span>
+        <Logo size={48} class="masthead__logo" />
+        <span class="masthead__wordmark-text">
+          <span class="masthead__title-zh">{site.name}</span>
+          <span class="masthead__title-en">{site.nameEn}</span>
+        </span>
       </a>
     </div>
   </div>
@@ -66,8 +70,11 @@ function isActive(item: (typeof navItems)[number]): boolean {
     <div class="container masthead__nav-inner">
       <!-- 吸顶时显现的精简品牌字标（移动端常显） -->
       <a href={withBase('/')} class="masthead__sticky-brand" aria-label={`${site.name} 首页`}>
-        <span class="masthead__sticky-zh">{site.name}</span>
-        <span class="masthead__sticky-en">CHAOZHI</span>
+        <Logo size={26} class="masthead__sticky-logo" />
+        <span class="masthead__sticky-text">
+          <span class="masthead__sticky-zh">{site.name}</span>
+          <span class="masthead__sticky-en">CHAOZHI</span>
+        </span>
       </a>
 
       <!-- 主导航 -->
@@ -382,11 +389,17 @@ function isActive(item: (typeof navItems)[number]): boolean {
 
   .masthead__wordmark {
     display: inline-flex;
-    flex-direction: column;
     align-items: center;
     text-decoration: none;
     color: var(--color-heading);
-    gap: 0.25rem;
+    gap: 0.75rem;
+  }
+
+  .masthead__wordmark-text {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.24rem;
   }
 
   .masthead__wordmark:hover .masthead__title-zh {
@@ -399,7 +412,6 @@ function isActive(item: (typeof navItems)[number]): boolean {
     font-weight: 900;
     line-height: 1.08;
     letter-spacing: 0.14em;
-    padding-left: 0.14em; /* 视觉居中补偿末尾字距 */
     color: var(--color-heading);
   }
 
@@ -407,8 +419,7 @@ function isActive(item: (typeof navItems)[number]): boolean {
     font-family: var(--font-sans);
     font-size: 0.6875rem;
     font-weight: 500;
-    letter-spacing: 0.34em;
-    padding-left: 0.34em;
+    letter-spacing: 0.3em;
     text-transform: uppercase;
     color: var(--color-text-muted);
   }
@@ -447,7 +458,7 @@ function isActive(item: (typeof navItems)[number]): boolean {
   /* 吸顶后左侧渐显精简字标 */
   .masthead__sticky-brand {
     display: inline-flex;
-    align-items: baseline;
+    align-items: center;
     gap: 0.5rem;
     text-decoration: none;
     color: var(--color-heading);
@@ -459,6 +470,12 @@ function isActive(item: (typeof navItems)[number]): boolean {
       transform var(--transition-fast);
     justify-self: start;
     white-space: nowrap;
+  }
+
+  .masthead__sticky-text {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
   }
 
   .masthead__nav-band.is-stuck .masthead__sticky-brand {
@@ -744,7 +761,12 @@ function isActive(item: (typeof navItems)[number]): boolean {
       opacity: 1;
       transform: none;
       pointer-events: auto;
+      gap: 0.5rem;
+    }
+
+    .masthead__sticky-text {
       flex-direction: column;
+      align-items: flex-start;
       gap: 0.05rem;
     }
 

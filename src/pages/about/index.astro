@@ -7,6 +7,7 @@
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Container from '@/components/Container.astro';
+import Logo from '@/components/Logo.astro';
 import '@/styles/page.css';
 import { site, withBase } from '@/utils/site';
 
@@ -63,8 +64,13 @@ const principles = [
 
       <header class="about-intro">
         <p class="about-intro__section">ABOUT / 01</p>
-        <h1 class="about-intro__title">关于超智全球视野</h1>
-        <p class="about-intro__en">{site.nameEn}</p>
+        <div class="about-intro__lockup">
+          <Logo size={52} class="about-intro__logo" />
+          <div class="about-intro__titles">
+            <h1 class="about-intro__title">关于超智全球视野</h1>
+            <p class="about-intro__en">{site.nameEn}</p>
+          </div>
+        </div>
         <p class="about-intro__desc">{site.slogan}</p>
       </header>
 
@@ -174,10 +180,10 @@ const principles = [
                 </div>
                 <div class="connect__qr">
                   <img
-                    src={withBase('/QRcode.jpeg')}
+                    src={withBase('/736ac06be21a173c6121e589c56b0a17.png')}
                     alt="超智全球视野微信公众号二维码"
-                    width="430"
-                    height="430"
+                    width="1163"
+                    height="1550"
                     loading="lazy"
                     decoding="async"
                   />
@@ -243,6 +249,16 @@ const principles = [
     font-size: 0.7rem;
     font-weight: 500;
     letter-spacing: 0.14em;
+  }
+
+  .about-intro__lockup {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .about-intro__titles {
+    min-width: 0;
   }
 
   .about-intro__title {
@@ -533,10 +549,9 @@ const principles = [
 
   .connect__qr img {
     display: block;
-    width: 164px;
+    width: 196px;
     height: auto;
-    aspect-ratio: 1 / 1;
-    padding: 8px;
+    padding: 6px;
     background-color: #ffffff;
     border: 1px solid var(--color-border);
   }
@@ -556,7 +571,7 @@ const principles = [
     }
 
     .connect__qr img {
-      width: 148px;
+      width: 172px;
     }
   }
 </style>
