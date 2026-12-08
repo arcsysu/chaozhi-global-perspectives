@@ -11,11 +11,13 @@
  *
  * 缩略图策略：
  * - 优先使用 frontmatter coverImage（相对文章文件夹的路径）。
- * - 否则渲染 Markdown 正文，提取首个 <img> 的 src 作为首图。
- * - 无图则 coverImage 为 null，列表采用纯文字布局。
+ * - 未指定封面时，沿用 Markdown 正文首图。
+ * - 无图则 coverImage 为 null，需要配图的位置使用编辑插图。
  * - 图片路径统一通过 withBase() 拼接 BASE_URL，兼容 GitHub Pages 子路径。
  */
 
+import { statSync } from 'node:fs';
+import path from 'node:path';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { withBase } from './site';
 
@@ -190,21 +192,29 @@ function extractFirstImageSrc(markdown: string): string | null {
  * Astro 将文章文件夹内的资源 import 后会生成带 hash 的绝对路径，
  * 但 frontmatter 中的字符串路径需手动处理。
  */
-function resolveCoverImage(
-  coverImage: string | null | undefined,
-  firstImageSrc: string | null,
-  articleId: string,
-): string | null {
-  const raw = coverImage ?? firstImageSrc;
-  if (!raw) return null;
-  // 绝对 URL 直接使用
-  if (/^https?:\/\//i.test(raw)) return raw;
-  // 以 / 开头的站点绝对路径，拼 BASE_URL
-  if (raw.startsWith('/')) return withBase(raw);
-  // 相对路径：拼接到文章资源路径
-  // 注意：静态构建时文章图片需通过 import 或 public 目录访问。
-  // 此处统一用 /articles/<id>/<path> 形式，配合文章图片放置在 content 目录内的场景。
-  return withBase(`/articles/${articleId}/${raw.replace(/^\.\//, '')}`);
+function resolveCoverImage(raw: string | null | undefined, articleId: string): string | null {
+  const src = raw?.trim();
+  if (!src) return null;
+  if (/^https?:\/\//i.test(src)) return src;
+
+  // Local images are served from public/ or copied by copyArticleImages at build time.
+  const urlPath = src.startsWith('/') ? src : `/articles/${articleId}/${src.replace(/^\.\//, '')}`;
+  let pathname: string;
+  try {
+    pathname = decodeURIComponent(urlPath.split(/[?#]/, 1)[0]);
+  } catch {
+    return null;
+  }
+  if (pathname.includes('\0') || pathname.includes('\\') || pathname.split('/').includes('..')) return null;
+  const roots = ['public'];
+  if (/^\/articles\/[^/]+\/images\//.test(pathname)) roots.push('src/content');
+  const exists = roots.some(root => statSync(path.join(root, pathname), { throwIfNoEntry: false })?.isFile());
+  return exists ? withBase(urlPath) : null;
+}
+
+function getThumbnail(entry: ArticleEntry | DemoEntry): string | null {
+  const src = entry.data.coverImage?.trim() || extractFirstImageSrc(entry.body ?? '');
+  return resolveCoverImage(src, entry.id);
 }
 
 /**
@@ -222,7 +232,7 @@ function toMeta(entry: ArticleEntry): ArticleMeta {
     tags: entry.data.tags,
     // isPublished 已保证 publishedAt 存在；Date → ISO 字符串
     publishedAt: (entry.data.publishedAt as Date).toISOString(),
-    coverImage: resolveCoverImage(entry.data.coverImage, null, entry.id),
+    coverImage: resolveCoverImage(entry.data.coverImage, entry.id),
     articleSource: entry.data.articleSource,
     sourceTime,
   };
@@ -456,21 +466,13 @@ export async function getDemoArticles(): Promise<DemoEntry[]> {
 
 /**
  * 读取全部已发布文章（含缩略图），按发布时间倒序。
- * 缩略图策略：coverImage 优先；否则渲染正文提取首图；无图返回 null。
- * 注意：渲染正文开销较大，仅在需要缩略图的列表页使用。
+ * 缩略图策略：coverImage 优先；未指定时提取正文首图；无图返回 null。
  */
 export async function getThumbnailedArticles(): Promise<ArticleMeta[]> {
   const entries = await getCollection('articles', isPublished);
   const metas: ArticleMeta[] = [];
   for (const entry of entries) {
-    let coverImage = resolveCoverImage(entry.data.coverImage, null, entry.id);
-    // 无 coverImage 时从 Markdown 正文提取首图
-    if (!coverImage) {
-      const firstImg = extractFirstImageSrc(entry.body ?? '');
-      if (firstImg) {
-        coverImage = resolveCoverImage(null, firstImg, entry.id);
-      }
-    }
+    const coverImage = getThumbnail(entry);
     const baseMeta = toMeta(entry);
     metas.push({ ...baseMeta, coverImage });
   }
@@ -602,13 +604,7 @@ export async function getDemoArticleMetas(): Promise<DemoArticleMeta[]> {
   const entries = await getDemoArticles();
   const metas: DemoArticleMeta[] = [];
   for (const entry of entries) {
-    let coverImage = resolveCoverImage(entry.data.coverImage, null, entry.id);
-    if (!coverImage) {
-      const firstImg = extractFirstImageSrc(entry.body ?? '');
-      if (firstImg) {
-        coverImage = resolveCoverImage(null, firstImg, entry.id);
-      }
-    }
+    const coverImage = getThumbnail(entry);
     const sourceTime =
       entry.data.articleSource === 'agent'
         ? (entry.data.generatedAt as Date | undefined)?.toISOString() ?? ''

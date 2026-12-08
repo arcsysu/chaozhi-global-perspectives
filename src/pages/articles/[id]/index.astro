@@ -21,7 +21,6 @@ import {
   getPrimaryArticleDomain,
   getRelatedArticles,
 } from '@/utils/article-meta';
-import { withBase } from '@/utils/site';
 import { getFeaturesForArticle, getOfficialPublicFeatures } from '@/utils/features';
 import type { ArticleHeadMeta } from '@/layouts/ArticleLayout.astro';
 
@@ -58,14 +57,6 @@ const sourceTime =
 const publishedAtIso = (data.publishedAt as Date | undefined)?.toISOString() ?? null;
 const eventDateIso = (data.eventDate as Date | undefined)?.toISOString() ?? null;
 
-const resolvedCover = data.coverImage
-  ? /^https?:\/\//i.test(data.coverImage)
-    ? data.coverImage
-    : data.coverImage.startsWith('/')
-      ? withBase(data.coverImage)
-      : withBase(`/articles/${id}/${data.coverImage.replace(/^\.\//, '')}`)
-  : null;
-
 const currentMeta = allPublished.find((a) => a.id === id);
 const officialFeatures = await getOfficialPublicFeatures();
 const sharedOfficialFeatureArticleIds = new Set<string>();
@@ -89,7 +80,7 @@ const meta: ArticleHeadMeta = {
   title: data.title,
   summary: data.summary,
   tags: flattenTags(data.tags),
-  coverImage: resolvedCover,
+  coverImage: currentMeta?.coverImage ?? null,
   articleSource: data.articleSource,
   agent: data.agent,
   sourceTimeLabel: formatDateDot(sourceTime),

@@ -2,6 +2,7 @@
 /**
  * 文章列表容器组件 (ArticleList)
  */
+import { getPrimaryArticleDomain } from '@/utils/article-meta';
 import ArticleCard from './ArticleCard.astro';
 import {
   flattenTags,
@@ -50,6 +51,7 @@ const list = limit > 0 ? articles.slice(0, limit) : articles;
             : (article as DemoArticleMeta).sourceTime;
         return (
           <ArticleCard
+            domain={getPrimaryArticleDomain(article).key}
             id={article.id}
             title={article.title}
             summary={article.summary}

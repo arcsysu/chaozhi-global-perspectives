@@ -11,6 +11,10 @@ declare const process: {
   env: NodeJS.ProcessEnv;
 };
 
+declare module 'node:fs' {
+  export function statSync(path: string, options: { throwIfNoEntry: false }): { isFile(): boolean } | undefined;
+}
+
 declare module 'node:fs/promises' {
   export interface Dirent {
     name: string;

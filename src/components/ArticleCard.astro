@@ -6,9 +6,11 @@
  * 无圆角卡片、无阴影，以精细横线、克制图文比例与中英混排层级组织信息。
  */
 import { withBase } from '@/utils/site';
+import type { ArticleDomainKey } from '@/utils/article-meta';
 import EditorialCoverFallback from './EditorialCoverFallback.astro';
 
 interface Props {
+  domain: ArticleDomainKey;
   id: string;
   title: string;
   summary: string;
@@ -23,6 +25,7 @@ interface Props {
 }
 
 const {
+  domain,
   id,
   title,
   summary,
@@ -41,11 +44,9 @@ const articleHref = withBase(`${linkPrefix}${encodeURIComponent(id)}/`);
 
 <article class="article-card">
   <a href={articleHref} class="article-card__thumb" aria-label={title} tabindex="-1">
-    {coverImage ? (
-      <img src={coverImage} alt="" loading="lazy" decoding="async" />
-    ) : (
-      <EditorialCoverFallback seed={id} rubric={rubric} aspect="thumb" />
-    )}
+    <EditorialCoverFallback seed={id} domain={domain} aspect="thumb" hasImage={!!coverImage}>
+      {coverImage && <img src={coverImage} alt="" loading="lazy" decoding="async" />}
+    </EditorialCoverFallback>
   </a>
 
   <div class="article-card__body">

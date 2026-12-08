@@ -11,6 +11,7 @@
  */
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import Pagination from '@/components/Pagination.astro';
+import { getPrimaryArticleDomain } from '@/utils/article-meta';
 import EditorialCoverFallback from '@/components/EditorialCoverFallback.astro';
 import FeatureStatusBadge from '@/components/FeatureStatusBadge.astro';
 import FeatureCoverFallback from '@/components/FeatureCoverFallback.astro';
@@ -76,26 +77,30 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
           <article class="cover-story">
             <a href={articleHref(coverStory)} class="cover-story__media-link" aria-label={coverStory.title}>
               <div class="cover-story__frame">
-                {coverStory.coverImage ? (
-                  <img
-                    src={coverStory.coverImage}
-                    alt={coverStory.title}
-                    class="cover-story__img"
-                    loading="eager"
-                    decoding="sync"
-                  />
-                ) : (
-                  <EditorialCoverFallback
-                    seed={coverStory.id}
-                    rubric={getArticleRubric(coverStory.tags)}
-                    aspect="wide"
-                  />
-                )}
+                <EditorialCoverFallback
+                  seed={coverStory.id}
+                  domain={getPrimaryArticleDomain(coverStory).key}
+                  aspect="wide"
+                  hasImage={!!coverStory.coverImage}
+                >
+                  {coverStory.coverImage && (
+                    <img
+                      src={coverStory.coverImage}
+                      alt={coverStory.title}
+                      class="cover-story__img"
+                      loading="eager"
+                      decoding="sync"
+                    />
+                  )}
+                </EditorialCoverFallback>
               </div>
             </a>
 
             <div class="cover-story__caption-bar">
-              <span class="cover-story__caption">{coverCaption}</span>
+              <span class="cover-story__caption">
+                <span class="photo-caption">{coverCaption}</span>
+                <span class="plate-caption">编辑插图 · {getArticleRubric(coverStory.tags)}</span>
+              </span>
             </div>
 
             <div class="cover-story__meta-top">
@@ -235,20 +240,21 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
             {leadArticle && (
               <article class="latest-lead">
                 <a href={articleHref(leadArticle)} class="latest-lead__media" tabindex="-1" aria-label={leadArticle.title}>
-                  {leadArticle.coverImage ? (
-                    <img
-                      src={leadArticle.coverImage}
-                      alt={leadArticle.title}
-                      loading="eager"
-                      decoding="sync"
-                    />
-                  ) : (
-                    <EditorialCoverFallback
-                      seed={leadArticle.id}
-                      rubric={getArticleRubric(leadArticle.tags)}
-                      aspect="wide"
-                    />
-                  )}
+                  <EditorialCoverFallback
+                    seed={leadArticle.id}
+                    domain={getPrimaryArticleDomain(leadArticle).key}
+                    aspect="wide"
+                    hasImage={!!leadArticle.coverImage}
+                  >
+                    {leadArticle.coverImage && (
+                      <img
+                        src={leadArticle.coverImage}
+                        alt={leadArticle.title}
+                        loading="eager"
+                        decoding="sync"
+                      />
+                    )}
+                  </EditorialCoverFallback>
                 </a>
 
                 <div class="latest-lead__content">
@@ -297,20 +303,21 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
                         tabindex="-1"
                         aria-label={article.title}
                       >
-                        {article.coverImage ? (
-                          <img
-                            src={article.coverImage}
-                            alt={article.title}
-                            loading="eager"
-                            decoding="sync"
-                          />
-                        ) : (
-                          <EditorialCoverFallback
-                            seed={article.id}
-                            rubric={rubric}
-                            aspect="card"
-                          />
-                        )}
+                        <EditorialCoverFallback
+                          seed={article.id}
+                          domain={getPrimaryArticleDomain(article).key}
+                          aspect="card"
+                          hasImage={!!article.coverImage}
+                        >
+                          {article.coverImage && (
+                            <img
+                              src={article.coverImage}
+                              alt={article.title}
+                              loading="eager"
+                              decoding="sync"
+                            />
+                          )}
+                        </EditorialCoverFallback>
                       </a>
 
                       <div class="editorial-card__body">
@@ -779,6 +786,10 @@ const romanNumerals = ['I', 'II', 'III', 'IV'];
   .cover-story__media-link:hover .cover-story__img {
     transform: scale(1.022);
   }
+
+  .photo-caption,
+  .cover-story:has(.cover-story__img) .plate-caption { display: none; }
+  .cover-story:has(.cover-story__img) .photo-caption { display: inline; }
 
   .cover-story__caption-bar {
     padding-block: 0.55rem;
