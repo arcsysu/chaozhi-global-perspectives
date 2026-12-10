@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "version": 2,
+  "version": 3,
   "coverStory": {
-    "mode": "manual",
+    "mode": "auto",
     "articleId": "kyoto-fugaku-bns-magnetar-formation"
   },
   "editorsPicks": {
